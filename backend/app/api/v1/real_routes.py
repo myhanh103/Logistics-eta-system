@@ -1,5 +1,7 @@
 
+import sys
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -7,8 +9,13 @@ from requests.exceptions import RequestException
 
 from app.services.osrm_adapter import get_candidate_routes
 
-# Thuật toán Người 4
-from src.route_selector import handle_request
+# Thuật toán Người 4 (backend/src). Các module trong src/ import lẫn nhau
+# theo tên trần (vd. `from osrm_client import ...`) nên cần đưa src/ vào sys.path.
+_SRC_DIR = Path(__file__).resolve().parents[3] / "src"
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
+
+from route_selector import NoValidRouteError, RouteCandidate, select_route  # noqa: E402
 
 
 router = APIRouter()
@@ -56,38 +63,47 @@ def compare_routes(payload: CompareRequest):
         route["prediction_source"] = "osrm_fallback_not_ml"
 
     # BƯỚC 3: Chuẩn hóa đầu vào cho Người 4
-    selector_input = {
-        "schema_version": "1.0",
-        "candidate_routes": [
-            {
-                "route_id": route["route_id"],
-                "distance_km": route["distance_km"],
-                "predicted_eta_minutes": route[
-                    "predicted_duration_min"
-                ]
-            }
-            for route in routes
-        ]
-    }
+    # route_selector mới dùng đơn vị giây / mét. Chưa có ETA ML nên đưa
+    # thời gian OSRM vào eta_osrm (route_selector tự dùng làm fallback).
+    candidates = [
+        RouteCandidate(
+            route_id=route["route_id"],
+            eta_osrm=route["predicted_duration_min"] * 60.0,
+            distance_m=route["distance_km"] * 1000.0,
+        )
+        for route in routes
+    ]
 
     # BƯỚC 4: Gọi thuật toán chọn tuyến Người 4
-    selection = handle_request(selector_input)
-
-    if selection["status"] != "ok":
+    try:
+        selection = select_route(candidates)
+    except NoValidRouteError as error:
         raise HTTPException(
             status_code=422,
-            detail=selection["error"]
+            detail=str(error)
         )
+
+    # Giữ nguyên định dạng ranking cũ (phút / km) cho frontend
+    ranking = [
+        {
+            "rank": index,
+            "route_id": ranked.route_id,
+            "distance_km": (
+                round(ranked.distance_m / 1000.0, 2)
+                if ranked.distance_m is not None else None
+            ),
+            "predicted_eta_minutes": round(ranked.eta_s / 60.0, 2),
+        }
+        for index, ranked in enumerate(selection.ranking, start=1)
+    ]
 
     # BƯỚC 5: Trả dữ liệu cho React
     return {
-        "recommended_route_id": selection[
-            "selected_route"
-        ]["route_id"],
+        "recommended_route_id": selection.best.route_id,
 
         "candidate_routes": routes,
 
-        "ranking": selection["ranking"],
+        "ranking": ranking,
 
         "selection_reason": (
             "Chọn tuyến có thời gian OSRM thấp nhất; "
