@@ -33,16 +33,16 @@ def run_tests():
     error_test_res = get_route_with_error_handling(invalid_coords)
     print(f"Kết quả bắt lỗi hệ thống: {error_test_res}")
 
-print("\n--- [Test 3] Lấy và lưu GeoJSON hành trình qua nhiều điểm (Multi-stop) ---")
-multi_coords = [
+    print("\n--- [Test 3] Lấy và lưu GeoJSON hành trình qua nhiều điểm (Multi-stop) ---")
+    multi_coords = [
         (106.697935, 10.773233), # Kho Bến Thành
         (106.705100, 10.781200), # Điểm giao 1
         (106.698500, 10.788000), # Điểm giao 2
         (106.708200, 10.789500)  # Điểm giao 3
     ]
-    
-route_res = get_route_with_error_handling(multi_coords)
-if route_res["success"]:
+
+    route_res = get_route_with_error_handling(multi_coords)
+    if route_res["success"]:
         # Đóng gói kết quả thành chuẩn GeoJSON multi-stop hoàn chỉnh
         geojson_output = {
             "type": "FeatureCollection",
@@ -57,17 +57,17 @@ if route_res["success"]:
                 }
             ]
         }
-        
+
         # Lưu ra file JSON riêng biệt trong thư mục data/
         geojson_path = "data/multi_stop_geometry.json"
         with open(geojson_path, "w", encoding="utf-8") as f:
             json.dump(geojson_output, f, ensure_ascii=False, indent=4)
-            
+
         print(f"-> Đã lưu file GeoJSON multi-stop thành công tại: {geojson_path}")
-else:
+    else:
         print(f"Lỗi lấy tuyến đường multi-stop: {route_res['error']}")
-        
-print("\n=== HOÀN TẤT KIỂM THỬ TOÀN BỘ HỆ THỐNG ===")
+
+    print("\n=== HOÀN TẤT KIỂM THỬ TOÀN BỘ HỆ THỐNG ===")
 
 if __name__ == "__main__":
     run_tests()
