@@ -1,7 +1,5 @@
 
-import sys
 from datetime import datetime
-from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -9,13 +7,8 @@ from requests.exceptions import RequestException
 
 from app.services.osrm_adapter import get_candidate_routes
 
-# Thuật toán Người 4 (backend/src). Các module trong src/ import lẫn nhau
-# theo tên trần (vd. `from osrm_client import ...`) nên cần đưa src/ vào sys.path.
-_SRC_DIR = Path(__file__).resolve().parents[3] / "src"
-if str(_SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(_SRC_DIR))
-
-from route_selector import NoValidRouteError, RouteCandidate, select_route  # noqa: E402
+# Thuật toán Người 4 (backend/src, đã được đưa vào sys.path trong app/__init__.py)
+from route_selector import NoValidRouteError, RouteCandidate, select_route
 
 
 router = APIRouter()
