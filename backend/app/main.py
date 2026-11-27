@@ -31,7 +31,10 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
 
+    # 5173 là cổng mặc định của `npm run dev` (Vite); 5174 khi 5173 đã bận
     allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
         "http://localhost:5174",
         "http://127.0.0.1:5174"
     ],

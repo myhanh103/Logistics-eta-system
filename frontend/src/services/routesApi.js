@@ -1,26 +1,18 @@
+import { apiRequest } from "./api";
 
-const API_URL = "http://127.0.0.1:8000/api/v1/routes/compare";
-
+// Adapter giữ nguyên format mà giao diện tuần 1–2 đang sử dụng.
 export async function compareRoutes(payload) {
-  const response = await fetch(API_URL, {
+  const data = await apiRequest("/routes/compare", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
     body: JSON.stringify(payload)
   });
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    const detail = result.detail;
-
-    throw new Error(
-      typeof detail === "string"
-        ? detail
-        : JSON.stringify(detail || "API gặp lỗi")
-    );
-  }
-
-  return result;
+  const routes = data.routes || data.candidate_routes || [];
+  return {
+    ...data,
+    candidate_routes: routes.map((route) => ({
+      ...route,
+      predicted_duration_min: route.predicted_eta_min ?? route.predicted_duration_min ?? route.osrm_duration_min ?? 0,
+      prediction_source: route.source ?? route.prediction_source ?? "UNKNOWN"
+    }))
+  };
 }
