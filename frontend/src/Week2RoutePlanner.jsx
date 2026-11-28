@@ -111,6 +111,14 @@ export default function Week2RoutePlanner() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
+  // Backend trả prediction_source = "ml_random_forest" khi model ML dự báo được,
+  // "osrm_fallback_not_ml" khi model chưa sẵn sàng.
+  const usesML =
+    routes.length > 0 &&
+    routes.every(
+      (route) => route.prediction_source === "ml_random_forest"
+    );
+
   const recommendedRoute = routes.find(
     (route) => route.route_id === recommendedRouteId
   );
@@ -383,9 +391,9 @@ export default function Week2RoutePlanner() {
                 })}
 
                 <p className="demo-notice">
-                  Dữ liệu tuyến thực tế từ OSRM.
-                  Thời gian là ước tính OSRM,
-                  chưa phải dự đoán ML.
+                  {usesML
+                    ? "Tuyến thực tế từ OSRM. Thời gian là dự báo của mô hình ML (Random Forest) theo giờ khởi hành đã chọn."
+                    : "Tuyến thực tế từ OSRM. Mô hình ML chưa sẵn sàng nên thời gian là ước tính OSRM."}
                 </p>
 
                 <button
@@ -415,8 +423,9 @@ export default function Week2RoutePlanner() {
             <div className="page-heading">
               <h1>Tuyến đường được đề xuất</h1>
               <p>
-                Dựa trên thời gian OSRM ước tính
-                thấp nhất trong các tuyến khả dụng.
+                {usesML
+                  ? "Dựa trên thời gian dự báo ML thấp nhất trong các tuyến khả dụng."
+                  : "Dựa trên thời gian OSRM ước tính thấp nhất trong các tuyến khả dụng."}
               </p>
             </div>
 
@@ -424,7 +433,9 @@ export default function Week2RoutePlanner() {
 
               <section className="recommendation-panel">
                 <div className="best-label">
-                  ✓ TUYẾN NHANH NHẤT THEO OSRM
+                  {usesML
+                    ? "✓ TUYẾN NHANH NHẤT THEO DỰ BÁO ML"
+                    : "✓ TUYẾN NHANH NHẤT THEO OSRM"}
                 </div>
 
                 <h2>
@@ -438,7 +449,9 @@ export default function Week2RoutePlanner() {
                 </div>
 
                 <p className="eta-caption">
-                  Thời gian ước tính từ OSRM
+                  {usesML
+                    ? `Dự báo ML · OSRM ước tính ${recommendedRoute.osrm_duration_min.toLocaleString("vi-VN")} phút`
+                    : "Thời gian ước tính từ OSRM"}
                 </p>
 
                 <div className="recommendation-info">

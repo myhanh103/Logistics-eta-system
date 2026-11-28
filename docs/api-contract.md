@@ -54,7 +54,8 @@
 }
 ```
 - 3.3. *POST /api/v1/routes/compare* (Tuyến thật từ OSRM - frontend React đang dùng)
-- **Mục đích:** Lấy các tuyến thực tế từ OSRM, chọn tuyến tốt nhất bằng thuật toán chọn tuyến của Người 4 (`backend/src/route_selector.py`). ETA hiện là ước tính OSRM, chưa dùng ML.
+- **Mục đích:** Lấy các tuyến thực tế từ OSRM, dự báo ETA từng tuyến bằng model ML (`ml/models/route_eta_model.joblib`: ETA = thời gian OSRM × hệ số kẹt xe theo giờ khởi hành), rồi chọn tuyến có ETA thấp nhất bằng thuật toán của Người 4 (`backend/src/route_selector.py`). Nếu model lỗi hoặc thiếu file, API tự dùng thời gian OSRM.
+- `departure_time` có múi giờ (vd. `...Z` từ `toISOString()`) được đổi về giờ Việt Nam trước khi dự báo.
 
 **Request Body mẫu:**
 ```json
@@ -76,7 +77,8 @@
 - `candidate_routes`: Danh sách tuyến OSRM, mỗi tuyến có `route_id`, `distance_km`, `osrm_duration_min`, `geometry`, `predicted_duration_min`, `prediction_source`
 - `ranking`: Thứ hạng các tuyến (`rank`, `route_id`, `distance_km`, `predicted_eta_minutes`)
 - `selection_reason`: Lý do chọn tuyến
-- `prediction_source`: Nguồn ước tính ETA (`osrm_fallback_not_ml`)
+- `prediction_source`: Nguồn ETA: `ml_random_forest` (dự báo ML) hoặc `osrm_fallback_not_ml` (model chưa sẵn sàng)
+- `model`: `{version, trained_at}` của model ML đã dùng, `null` khi dùng OSRM
 
 `geometry` sử dụng GeoJSON LineString với tọa độ theo thứ tự [longitude, latitude].
 

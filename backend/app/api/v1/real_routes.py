@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from requests.exceptions import RequestException
 
 from app.services.osrm_adapter import get_candidate_routes
+from ml.inference.route_eta_model import model_info, predict_route_etas
 
 # Thuật toán Người 4 (backend/src, đã được đưa vào sys.path trong app/__init__.py)
 from route_selector import NoValidRouteError, RouteCandidate, select_route
@@ -47,24 +48,29 @@ def compare_routes(payload: CompareRequest):
             detail="OSRM không trả về tuyến đường."
         )
 
-    # BƯỚC 2: Gắn thời gian OSRM vào dữ liệu
-    for route in routes:
-        route["predicted_duration_min"] = route[
-            "osrm_duration_min"
-        ]
+    # BƯỚC 2: Dự báo ETA từng tuyến bằng model ML
+    # (ml/models/route_eta_model.joblib: ETA = thời gian OSRM x hệ số kẹt xe
+    # theo giờ khởi hành). Model lỗi/thiếu -> dùng thời gian OSRM.
+    ml_etas = predict_route_etas(routes, payload.departure_time)
+    use_ml = ml_etas is not None
+    prediction_source = "ml_random_forest" if use_ml else "osrm_fallback_not_ml"
 
-        route["prediction_source"] = "osrm_fallback_not_ml"
+    for index, route in enumerate(routes):
+        route["predicted_duration_min"] = (
+            ml_etas[index] if use_ml else route["osrm_duration_min"]
+        )
+        route["prediction_source"] = prediction_source
 
     # BƯỚC 3: Chuẩn hóa đầu vào cho Người 4
-    # route_selector mới dùng đơn vị giây / mét. Chưa có ETA ML nên đưa
-    # thời gian OSRM vào eta_osrm (route_selector tự dùng làm fallback).
+    # route_selector dùng đơn vị giây / mét; ưu tiên eta_ml, thiếu thì dùng eta_osrm.
     candidates = [
         RouteCandidate(
             route_id=route["route_id"],
-            eta_osrm=route["predicted_duration_min"] * 60.0,
+            eta_ml=ml_etas[index] * 60.0 if use_ml else None,
+            eta_osrm=route["osrm_duration_min"] * 60.0,
             distance_m=route["distance_km"] * 1000.0,
         )
-        for route in routes
+        for index, route in enumerate(routes)
     ]
 
     # BƯỚC 4: Gọi thuật toán chọn tuyến Người 4
@@ -99,9 +105,22 @@ def compare_routes(payload: CompareRequest):
         "ranking": ranking,
 
         "selection_reason": (
-            "Chọn tuyến có thời gian OSRM thấp nhất; "
+            "Chọn tuyến có thời gian dự báo ML thấp nhất; "
+            "nếu bằng nhau thì xét khoảng cách."
+            if use_ml else
+            "Model ML chưa sẵn sàng: chọn tuyến có thời gian OSRM thấp nhất; "
             "nếu bằng nhau thì xét khoảng cách."
         ),
 
-        "prediction_source": "osrm_fallback_not_ml"
+        "prediction_source": prediction_source,
+
+        "model": _public_model_info() if use_ml else None
+    }
+
+
+def _public_model_info():
+    info = model_info() or {}
+    return {
+        "version": info.get("version"),
+        "trained_at": info.get("trained_at"),
     }

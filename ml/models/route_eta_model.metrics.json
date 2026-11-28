@@ -1,0 +1,117 @@
+{
+  "version": "route_eta_ratio_v1",
+  "trained_at": "2026-11-28T10:56:49+00:00",
+  "data_files": [
+    "data/trips_history.csv"
+  ],
+  "rows": 741,
+  "rows_by_source": {
+    "map_estimate": 741
+  },
+  "reference": {
+    "route_p05_approx": 741
+  },
+  "features": [
+    "distance_km",
+    "ref_speed_kmh",
+    "time_of_day_h",
+    "day_of_week",
+    "is_weekend",
+    "is_peak"
+  ],
+  "target": "actual_travel_time / ref_time_min (ETA = thời gian OSRM x hệ số)",
+  "metrics": {
+    "time_split": {
+      "overall": {
+        "baseline_route_mean": {
+          "mae_min": 2.72,
+          "within_10min_pct": 97.3,
+          "n": 149
+        },
+        "rf_old_route_id": {
+          "mae_min": 0.94,
+          "within_10min_pct": 99.3,
+          "n": 149
+        },
+        "rf_new_ratio": {
+          "mae_min": 1.14,
+          "within_10min_pct": 100.0,
+          "n": 149
+        }
+      },
+      "by_source": {
+        "map_estimate": {
+          "baseline_route_mean": {
+            "mae_min": 2.72,
+            "within_10min_pct": 97.3,
+            "n": 149
+          },
+          "rf_old_route_id": {
+            "mae_min": 0.94,
+            "within_10min_pct": 99.3,
+            "n": 149
+          },
+          "rf_new_ratio": {
+            "mae_min": 1.14,
+            "within_10min_pct": 100.0,
+            "n": 149
+          }
+        }
+      }
+    },
+    "leave_one_route_out": {
+      "R1": {
+        "baseline_route_mean": {
+          "mae_min": 4.46,
+          "within_10min_pct": 100.0,
+          "n": 247
+        },
+        "rf_old_route_id": {
+          "mae_min": 4.23,
+          "within_10min_pct": 99.2,
+          "n": 247
+        },
+        "rf_new_ratio": {
+          "mae_min": 1.43,
+          "within_10min_pct": 100.0,
+          "n": 247
+        }
+      },
+      "R2": {
+        "baseline_route_mean": {
+          "mae_min": 2.88,
+          "within_10min_pct": 100.0,
+          "n": 247
+        },
+        "rf_old_route_id": {
+          "mae_min": 3.05,
+          "within_10min_pct": 97.6,
+          "n": 247
+        },
+        "rf_new_ratio": {
+          "mae_min": 2.67,
+          "within_10min_pct": 99.6,
+          "n": 247
+        }
+      },
+      "R3": {
+        "baseline_route_mean": {
+          "mae_min": 6.37,
+          "within_10min_pct": 78.9,
+          "n": 247
+        },
+        "rf_old_route_id": {
+          "mae_min": 5.88,
+          "within_10min_pct": 83.4,
+          "n": 247
+        },
+        "rf_new_ratio": {
+          "mae_min": 2.9,
+          "within_10min_pct": 92.3,
+          "n": 247
+        }
+      }
+    }
+  },
+  "note": "Dữ liệu map_estimate / map_api_forecast là ước tính của bản đồ, không phải thời gian đo thật; chỉ MAE trên nguồn 'measured' phản ánh độ chính xác thực tế."
+}
