@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+import argparse
 import os
 import joblib
 from pathlib import Path
@@ -66,23 +67,73 @@ def load_and_preprocess_data(file_path="trips_ml_v1.csv"):
     return df
 
 
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Huấn luyện Random Forest dự báo ETA và so sánh với Baseline")
+    parser.add_argument(
+        "--data", nargs="+", type=Path, default=[DATA_FILE],
+        help="Một hoặc nhiều file CSV, vd. --data data/trips_history.csv data/tomtom_trips.csv")
+    parser.add_argument("--out", type=Path, default=MODEL_FILE, help="Nơi lưu model (.joblib)")
+    return parser.parse_args()
+
+
+# Nguồn chỉ dùng để HUẤN LUYỆN, không đưa vào tập test.
+# map_api_forecast (TomTom) là dự báo theo "thứ + giờ" của một tuần điển hình:
+#   - chia 80/20 theo thời gian thì cả thứ Bảy, Chủ nhật rơi hết vào test;
+#   - đánh giá model trên chính dự báo của TomTom cũng không nói lên độ chính xác thật.
+TRAIN_ONLY_SOURCES = {'map_api_forecast'}
+
+
+def split_by_time(df, ratio=0.8):
+    """Chia train/test theo thứ tự thời gian, tách riêng trong TỪNG nguồn dữ liệu.
+
+    Các nguồn có khoảng ngày khác nhau (vd. TomTom quét tuần tới), nếu chia chung
+    thì toàn bộ nguồn mới nhất sẽ rơi vào tập test.
+    """
+    train_parts, test_parts = [], []
+    for source, group in df.groupby('source', sort=False):
+        group = group.sort_values('departure_time')
+        if source in TRAIN_ONLY_SOURCES:
+            train_parts.append(group)
+            continue
+        split_idx = int(len(group) * ratio)
+        if split_idx < 1:
+            split_idx = int(len(group) * 0.7)
+        train_parts.append(group.iloc[:split_idx])
+        test_parts.append(group.iloc[split_idx:])
+    return (pd.concat(train_parts).reset_index(drop=True),
+            pd.concat(test_parts).reset_index(drop=True))
+
+
 def main():
-    csv_file = DATA_FILE
-    df = load_and_preprocess_data(csv_file)
-    if df is None:
-        return
+    args = parse_args()
+
+    frames = []
+    for csv_file in args.data:
+        if not Path(csv_file).exists():
+            print(f"[LỖI] Không tìm thấy file: {csv_file}")
+            return
+        part = load_and_preprocess_data(csv_file)
+        if part is None:
+            return
+        # Nhãn nguồn để báo cáo riêng: ưu tiên label_type (map_estimate, map_api_forecast, measured...)
+        if 'label_type' in part.columns:
+            part['source'] = part['label_type'].fillna(Path(csv_file).stem).astype(str)
+        else:
+            part['source'] = Path(csv_file).stem
+        frames.append(part)
+    df = pd.concat(frames, ignore_index=True)
+    df = df.dropna(subset=['departure_time', 'actual_travel_time', 'distance_km'])
 
     print("==================================================")
     print(f"   ĐÃ TẢI DỮ LIỆU: {len(df)} dòng chuyến đi")
+    for source, count in df['source'].value_counts().items():
+        note = " (chỉ dùng để train)" if source in TRAIN_ONLY_SOURCES else ""
+        print(f"     - {source}: {count} dòng{note}")
     print("==================================================")
 
-    # Chia tập Train/Test theo chuỗi thời gian (80/20)
-    split_idx = int(len(df) * 0.8)
-    if split_idx < 1:
-        split_idx = int(len(df) * 0.7)
-
-    train_df = df.iloc[:split_idx].copy()
-    test_df = df.iloc[split_idx:].copy()
+    # Chia tập Train/Test theo chuỗi thời gian (80/20), trong từng nguồn
+    train_df, test_df = split_by_time(df)
 
     # 1. Baseline Model
     baseline_lookup = train_df.groupby(['route_id', 'is_rush_hour'])['actual_travel_time'].mean().reset_index()
@@ -131,11 +182,24 @@ def main():
     print(f"{'Độ phù hợp R² Score':<28} | {'N/A':<10} | {r2_rf:<10.3f}")
     print("==================================================")
 
+    # Báo cáo riêng từng nguồn: chỉ MAE trên dữ liệu đo thật (measured) mới
+    # được dùng làm bằng chứng về độ chính xác thực tế.
+    if df['source'].nunique() > 1:
+        test_df['rf_pred'] = y_pred_rf
+        print(f"\n{'MAE theo nguồn (tập test)':<28} | {'Baseline':<10} | {'Random Forest':<10} | Số dòng")
+        print("-" * 66)
+        for source, group in test_df.groupby('source'):
+            mae_b = mean_absolute_error(group[target], group['baseline_pred'])
+            mae_r = mean_absolute_error(group[target], group['rf_pred'])
+            print(f"{source:<28} | {mae_b:<10.2f} | {mae_r:<10.2f} | {len(group)}")
+        print("==================================================")
+
 
     # Lưu model mới, không ghi đè model gốc
-    joblib.dump(model_pipeline, MODEL_FILE)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(model_pipeline, args.out)
 
-    print(f"\n[THÀNH CÔNG] Đã lưu model tại: {MODEL_FILE}")
+    print(f"\n[THÀNH CÔNG] Đã lưu model tại: {args.out}")
 
 if __name__ == "__main__":
     main()
