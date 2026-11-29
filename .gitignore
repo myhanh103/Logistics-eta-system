@@ -19,3 +19,6 @@ build/
 # Editor
 .vscode/
 .idea/
+
+# OSRM: bản đồ và dữ liệu đã tiền xử lý (rất lớn)
+osrm/data/

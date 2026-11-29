@@ -1,0 +1,14 @@
+# Máy chủ OSRM riêng cho dự án (thay cho router.project-osrm.org khi demo).
+# Chạy osrm/prepare.ps1 (Windows) hoặc osrm/prepare.sh (macOS/Linux) MỘT LẦN trước
+# để tải bản đồ Việt Nam và tiền xử lý, sau đó:
+#     docker compose -f osrm/docker-compose.yml up -d
+# Kiểm tra: http://127.0.0.1:5000/route/v1/driving/106.697935,10.773233;106.72195,10.79482
+services:
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend
+    command: osrm-routed --algorithm mld --max-table-size 1000 /data/vietnam-latest.osrm
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

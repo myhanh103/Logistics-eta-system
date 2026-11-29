@@ -20,6 +20,7 @@ from app.schemas.gps import GpsPingRequest, GpsPingResponse
 # Import Schemas mới (Tuần 4)
 from app.schemas.gps import GpsIngestRequest, GpsIngestResponse
 from app.schemas.trip import TripStatusResponse
+from osm.routing.osrm_config import osrm_base_url
 
 # Import Services & ML
 from app.services.route_selector import calculate_haversine_distance
@@ -165,7 +166,7 @@ def plan_multistop_route(payload: MultistopRequest):
     ]
 
     try:
-        osrm_url = os.getenv("OSRM_BASE_URL", "http://router.project-osrm.org").replace("\\", "").rstrip("/")
+        osrm_url = osrm_base_url()
         config = OsrmConfig.from_sources(
             base_url=osrm_url,
             max_attempts=2,
