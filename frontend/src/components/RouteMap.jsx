@@ -88,7 +88,7 @@ export default function RouteMap({
     ];
 
   return (
-    <div className="route-map-container">
+    <div className="h-full w-full">
       <MapContainer
         center={DEFAULT_CENTER}
         zoom={13}
@@ -149,7 +149,7 @@ export default function RouteMap({
                 {" — "}
                 {route.distance_km} km
                 {" — "}
-                {route.osrm_duration_min} phút
+                {route.predicted_duration_min ?? route.osrm_duration_min} phút
                 {isRecommended ? " — Đề xuất" : ""}
               </Tooltip>
             </Polyline>
