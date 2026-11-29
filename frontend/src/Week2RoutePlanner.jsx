@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 
 import { compareRoutes } from "./services/routesApi";
+import { reversePlace } from "./services/geocodeApi";
 import RouteMap from "./components/RouteMap";
+import PlacePicker from "./components/PlacePicker";
 import { ErrorAlert, Field, MapFrame, PageHeader } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,18 +30,11 @@ import {
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-// Địa điểm đã biết tọa độ để thử API.
-// Bước sau sẽ bổ sung tìm kiếm địa điểm / geocoding.
-const LOCATIONS = {
-  "Chợ Bến Thành, Quận 1, TP.HCM": {
-    lat: 10.773233,
-    lng: 106.697935,
-  },
-  "Landmark 81, Bình Thạnh, TP.HCM": {
-    lat: 10.79482,
-    lng: 106.72195,
-  },
-};
+// Điểm mẫu để demo nhanh. Có thể tìm địa điểm bất kỳ hoặc bấm lên bản đồ.
+const PRESETS = [
+  { name: "Chợ Bến Thành, Quận 1", lat: 10.773233, lng: 106.697935 },
+  { name: "Landmark 81, Bình Thạnh", lat: 10.79482, lng: 106.72195 },
+];
 
 const STEPS = ["Nhập chuyến đi", "So sánh tuyến", "Đề xuất"];
 
@@ -83,6 +78,10 @@ function MapPreview({
   onlyRecommended = false,
   selectedRouteId = null,
   onSelectRoute,
+  origin,
+  destination,
+  onMapClick,
+  pickHint,
   className,
 }) {
   // Màn hình 3 chỉ hiển thị tuyến được đề xuất.
@@ -97,7 +96,15 @@ function MapPreview({
         recommendedRouteId={recommendedRouteId}
         selectedRouteId={selectedRouteId}
         onSelectRoute={onSelectRoute}
+        origin={origin}
+        destination={destination}
+        onMapClick={onMapClick}
       />
+      {pickHint && (
+        <div className="pointer-events-none absolute inset-x-0 top-14 z-[400] flex justify-center">
+          <Badge className="shadow-md">{pickHint}</Badge>
+        </div>
+      )}
       <div className="pointer-events-none absolute top-3 left-14 z-[400] flex flex-wrap gap-2">
         <Badge variant="outline" className="bg-background/90 shadow-sm backdrop-blur">
           <MapPin />
@@ -142,8 +149,11 @@ function SourceBadge({ usesML }) {
 export default function Week2RoutePlanner() {
   const [screen, setScreen] = useState(1);
 
-  const [origin, setOrigin] = useState("Chợ Bến Thành, Quận 1, TP.HCM");
-  const [destination, setDestination] = useState("Landmark 81, Bình Thạnh, TP.HCM");
+  // Địa điểm: { name, lat, lng, display_name? }
+  const [origin, setOrigin] = useState(PRESETS[0]);
+  const [destination, setDestination] = useState(PRESETS[1]);
+  // Điểm sẽ được đặt khi bấm lên bản đồ: "origin" | "destination" | null
+  const [pickTarget, setPickTarget] = useState(null);
   const [departure, setDeparture] = useState("2026-10-30T08:00");
 
   // Dữ liệu thực tế nhận từ FastAPI
@@ -160,26 +170,38 @@ export default function Week2RoutePlanner() {
 
   const recommendedRoute = routes.find((route) => route.route_id === recommendedRouteId);
 
+  // Bấm bản đồ: đặt điểm ngay theo tọa độ, rồi hỏi backend tên địa điểm
+  async function handleMapClick({ lat, lng }) {
+    if (!pickTarget) return;
+    const setPlace = pickTarget === "origin" ? setOrigin : setDestination;
+    const place = { name: `${lat.toFixed(5)}, ${lng.toFixed(5)}`, lat, lng };
+    setPlace(place);
+    setPickTarget(null);
+    try {
+      const found = await reversePlace(lat, lng);
+      if (found?.name) setPlace({ ...place, name: found.name, display_name: found.display_name });
+    } catch {
+      // Không có tên thì giữ tọa độ
+    }
+  }
+
   // Gửi dữ liệu React → FastAPI → OSRM
   async function handleSubmit(event) {
     event.preventDefault();
     setMessage("");
 
-    const originPoint = LOCATIONS[origin.trim()];
-    const destinationPoint = LOCATIONS[destination.trim()];
-
-    if (!originPoint || !destinationPoint) {
-      setMessage(
-        "Bản thử nghiệm hiện chỉ hỗ trợ Chợ Bến Thành và Landmark 81. " +
-          "Hãy dùng đúng tên hai địa điểm mẫu."
-      );
+    if (!origin || !destination) {
+      setMessage("Hãy chọn đủ điểm xuất phát và điểm đến (tìm theo tên hoặc bấm lên bản đồ).");
       return;
     }
 
-    if (origin.trim() === destination.trim()) {
+    if (Math.abs(origin.lat - destination.lat) < 1e-5 && Math.abs(origin.lng - destination.lng) < 1e-5) {
       setMessage("Điểm xuất phát và điểm đến phải khác nhau.");
       return;
     }
+
+    const originPoint = { lat: origin.lat, lng: origin.lng };
+    const destinationPoint = { lat: destination.lat, lng: destination.lng };
 
     if (!departure) {
       setMessage("Vui lòng chọn thời gian khởi hành.");
@@ -241,23 +263,48 @@ export default function Week2RoutePlanner() {
               <CardHeader>
                 <CardTitle>Thông tin chuyến đi</CardTitle>
                 <CardDescription>
-                  Hiện hỗ trợ thử nghiệm với Chợ Bến Thành và Landmark 81.
+                  Tìm địa điểm theo tên hoặc bấm “Chọn trên bản đồ”.
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <form id="trip-form" className="grid gap-5" onSubmit={handleSubmit}>
-                  <Field
+                  <PlacePicker
                     id="origin"
                     label="Điểm xuất phát"
                     value={origin}
-                    onChange={(e) => setOrigin(e.target.value)}
+                    onChange={setOrigin}
+                    markerClassName="bg-[#1d4ed8]"
+                    picking={pickTarget === "origin"}
+                    onTogglePick={() => setPickTarget(pickTarget === "origin" ? null : "origin")}
                   />
-                  <Field
+                  <PlacePicker
                     id="destination"
                     label="Điểm đến"
                     value={destination}
-                    onChange={(e) => setDestination(e.target.value)}
+                    onChange={setDestination}
+                    markerClassName="bg-[#15803d]"
+                    picking={pickTarget === "destination"}
+                    onTogglePick={() =>
+                      setPickTarget(pickTarget === "destination" ? null : "destination")
+                    }
                   />
+                  <div className="grid gap-2">
+                    <p className="text-muted-foreground text-xs">Điểm mẫu (bấm để điền nhanh):</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PRESETS.map((place) => (
+                        <Button
+                          key={place.name}
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs"
+                          onClick={() => (origin ? setDestination(place) : setOrigin(place))}
+                        >
+                          {place.name}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
                   <Field
                     id="departure"
                     label="Thời gian khởi hành"
@@ -286,7 +333,19 @@ export default function Week2RoutePlanner() {
               </CardFooter>
             </Card>
 
-            <MapPreview />
+            <MapPreview
+              origin={origin}
+              destination={destination}
+              onMapClick={pickTarget ? handleMapClick : undefined}
+              pickHint={
+                pickTarget === "origin"
+                  ? "Bấm lên bản đồ để chọn điểm xuất phát"
+                  : pickTarget === "destination"
+                    ? "Bấm lên bản đồ để chọn điểm đến"
+                    : null
+              }
+              className={pickTarget ? "cursor-crosshair ring-primary/30 ring-2" : undefined}
+            />
           </div>
         </>
       )}
@@ -300,7 +359,7 @@ export default function Week2RoutePlanner() {
             description={
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>
-                  {origin} → {destination}
+                  {origin?.name} → {destination?.name}
                 </span>
                 <span className="text-muted-foreground/60">·</span>
                 <span className="inline-flex items-center gap-1">
@@ -449,7 +508,7 @@ export default function Week2RoutePlanner() {
                     <dt className="text-muted-foreground flex items-center gap-1">
                       <Flag className="size-3.5" /> Điểm đến
                     </dt>
-                    <dd className="font-semibold">{destination}</dd>
+                    <dd className="font-semibold">{destination?.name}</dd>
                   </div>
                 </dl>
               </CardContent>

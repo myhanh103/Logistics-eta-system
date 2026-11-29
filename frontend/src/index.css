@@ -72,3 +72,9 @@
   font-family: inherit;
   z-index: 0;
 }
+
+/* Chế độ chọn điểm trên bản đồ */
+.cursor-crosshair .leaflet-container,
+.cursor-crosshair .leaflet-interactive {
+  cursor: crosshair;
+}

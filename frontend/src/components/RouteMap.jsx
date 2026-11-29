@@ -7,7 +7,8 @@ import {
   Polyline,
   CircleMarker,
   Tooltip,
-  useMap
+  useMap,
+  useMapEvents
 } from "react-leaflet";
 
 import "leaflet/dist/leaflet.css";
@@ -27,16 +28,30 @@ function convertCoordinates(coordinates = []) {
     .map(([lng, lat]) => [lat, lng]);
 }
 
-// Tự phóng bản đồ để thấy tất cả tuyến đường
-function MapBounds({ routes }) {
+// Bấm lên bản đồ để chọn điểm (màn hình nhập chuyến đi)
+function ClickHandler({ onMapClick }) {
+  useMapEvents({
+    click: (event) => onMapClick?.(event.latlng)
+  });
+  return null;
+}
+
+// Tự phóng bản đồ để thấy tất cả tuyến đường (hoặc các điểm đã chọn)
+function MapBounds({ routes, points = [] }) {
   const map = useMap();
 
   useEffect(() => {
     map.invalidateSize();
 
-    const allPoints = routes.flatMap(
+    const routePoints = routes.flatMap(
       (route) => route.positions
     );
+    const allPoints = routePoints.length > 0 ? routePoints : points;
+
+    if (allPoints.length === 1) {
+      map.setView(allPoints[0], Math.max(map.getZoom(), 14));
+      return;
+    }
 
     if (allPoints.length > 0) {
       map.fitBounds(allPoints, {
@@ -44,7 +59,7 @@ function MapBounds({ routes }) {
         maxZoom: 15
       });
     }
-  }, [map, routes]);
+  }, [map, routes, JSON.stringify(points)]);
 
   return null;
 }
@@ -53,7 +68,10 @@ export default function RouteMap({
   routes = [],
   recommendedRouteId = null,
   selectedRouteId = null,
-  onSelectRoute
+  onSelectRoute,
+  origin = null,
+  destination = null,
+  onMapClick
 }) {
   const preparedRoutes = useMemo(() => {
     return routes
@@ -80,12 +98,20 @@ export default function RouteMap({
 
   const firstRoute = preparedRoutes[0];
 
-  const startPoint = firstRoute?.positions[0];
+  // Có tuyến: lấy điểm đầu/cuối của tuyến. Chưa có tuyến: dùng điểm người dùng đã chọn.
+  const toLatLng = (place) =>
+    place && Number.isFinite(place.lat) && Number.isFinite(place.lng)
+      ? [place.lat, place.lng]
+      : null;
+
+  const startPoint = firstRoute?.positions[0] ?? toLatLng(origin);
 
   const endPoint =
     firstRoute?.positions[
       firstRoute.positions.length - 1
-    ];
+    ] ?? toLatLng(destination);
+
+  const chosenPoints = [toLatLng(origin), toLatLng(destination)].filter(Boolean);
 
   return (
     <div className="h-full w-full">
@@ -105,7 +131,9 @@ export default function RouteMap({
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        <MapBounds routes={preparedRoutes} />
+        <MapBounds routes={preparedRoutes} points={chosenPoints} />
+
+        {onMapClick && <ClickHandler onMapClick={onMapClick} />}
 
         {preparedRoutes.map((route) => {
           const isRecommended =
@@ -167,7 +195,7 @@ export default function RouteMap({
               fillOpacity: 1
             }}
           >
-            <Tooltip>Điểm xuất phát</Tooltip>
+            <Tooltip>Điểm xuất phát{origin?.name ? `: ${origin.name}` : ""}</Tooltip>
           </CircleMarker>
         )}
 
@@ -182,7 +210,7 @@ export default function RouteMap({
               fillOpacity: 1
             }}
           >
-            <Tooltip>Điểm đến</Tooltip>
+            <Tooltip>Điểm đến{destination?.name ? `: ${destination.name}` : ""}</Tooltip>
           </CircleMarker>
         )}
       </MapContainer>

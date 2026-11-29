@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Gauge, MapPinned, Route, Truck, Waypoints } from "lucide-react";
+import { ChartColumn, Gauge, MapPinned, Route, Truck, Waypoints } from "lucide-react";
 
 import Week2RoutePlanner from "./Week2RoutePlanner";
 import TrafficDashboard from "./pages/TrafficDashboard";
 import MultiStopPage from "./pages/MultiStopPage";
 import LiveTrackingPage from "./pages/LiveTrackingPage";
+import ModelEvaluationPage from "./pages/ModelEvaluationPage";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import "./index.css";
 
@@ -14,6 +15,7 @@ const PAGES = [
   { id: "traffic", label: "Giao thông", icon: Gauge, Component: TrafficDashboard },
   { id: "multistop", label: "Giao nhiều điểm", icon: Waypoints, Component: MultiStopPage },
   { id: "tracking", label: "Theo dõi chuyến", icon: Truck, Component: LiveTrackingPage },
+  { id: "evaluation", label: "Đánh giá mô hình", icon: ChartColumn, Component: ModelEvaluationPage },
 ];
 
 function App() {
@@ -22,7 +24,7 @@ function App() {
   return (
     <Tabs value={page} onValueChange={setPage} className="min-h-screen gap-0">
       <header className="bg-background/80 sticky top-0 z-20 border-b backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-center gap-3">
             <div className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-lg">
               <MapPinned className="size-5" />
@@ -33,7 +35,7 @@ function App() {
             </div>
           </div>
 
-          <TabsList className="h-10 w-full overflow-x-auto lg:w-auto" aria-label="Điều hướng chức năng">
+          <TabsList className="h-10 w-full justify-start overflow-x-auto xl:w-auto" aria-label="Điều hướng chức năng">
             {PAGES.map(({ id, label, icon: Icon }) => (
               <TabsTrigger key={id} value={id} className="px-3">
                 <Icon />
