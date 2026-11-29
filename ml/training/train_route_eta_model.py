@@ -165,7 +165,8 @@ def attach_reference(df: pd.DataFrame, use_network: bool) -> pd.DataFrame:
 
     fill = df["ref_time_min"].isna()
     if fill.any():
-        p05 = df.groupby(["source", "route_id"])["actual_travel_time"].transform(lambda s: s.quantile(0.05))
+        # Theo tuyến (gộp mọi nguồn) để vài chuyến đo thật không tự làm mốc cho chính nó
+        p05 = df.groupby("route_id")["actual_travel_time"].transform(lambda s: s.quantile(0.05))
         df.loc[fill, "ref_time_min"] = p05[fill]
         df.loc[fill, "ref_source"] = "route_p05_approx"
     return df

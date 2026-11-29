@@ -101,6 +101,19 @@ def parse_hours(spec: str) -> list[int]:
 # ---------------------------------------------------------------------------
 # Tuyến
 # ---------------------------------------------------------------------------
+def all_known_routes(extra_file: Path) -> pd.DataFrame:
+    """Tuyến R1-R3 + các cặp điểm trong file đang quét: dùng để dựng tomtom_trips.csv,
+    để dữ liệu thô của các lần quét trước (file tuyến khác) không bị mất tọa độ."""
+    files = [DEFAULT_ROUTES_FILE]
+    if extra_file.resolve() != DEFAULT_ROUTES_FILE.resolve():
+        files.append(extra_file)
+    extra_default = REPO_ROOT / "data" / "od_pairs_extra.csv"
+    if extra_default.exists() and extra_default not in files:
+        files.append(extra_default)
+    frames = [load_routes(f, None) for f in files if f.exists()]
+    return pd.concat(frames).drop_duplicates("route_id", keep="last").reset_index(drop=True)
+
+
 def load_routes(path: Path, only: list[str] | None) -> pd.DataFrame:
     cols = ["route_id", "route_name", "origin_lat", "origin_lon", "dest_lat", "dest_lon"]
     df = pd.read_csv(path, encoding="utf-8-sig")
@@ -275,7 +288,7 @@ def main() -> None:
     routes = load_routes(args.routes_file, args.routes)
 
     if args.build_only:
-        out = build_trips(RAW_FILE, routes, OUTPUT_FILE)
+        out = build_trips(RAW_FILE, all_known_routes(args.routes_file), OUTPUT_FILE)
         print(f"Đã dựng {len(out)} dòng -> {OUTPUT_FILE}")
         return
 
@@ -335,7 +348,7 @@ def main() -> None:
         except KeyboardInterrupt:
             print("\n[DỪNG] Người dùng ngắt. Chạy lại lệnh cũ để tiếp tục.")
 
-    out = build_trips(RAW_FILE, routes, OUTPUT_FILE)
+    out = build_trips(RAW_FILE, all_known_routes(args.routes_file), OUTPUT_FILE)
     print(f"\nXong: {ok} ok, {err} lỗi trong lần chạy này. "
           f"File {OUTPUT_FILE.relative_to(REPO_ROOT)} hiện có {len(out)} dòng.")
 

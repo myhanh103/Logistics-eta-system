@@ -1,0 +1,2 @@
+trip_id,route_id,date,departure_time,arrival_time,origin_lat,origin_lon,dest_lat,dest_lon,distance_km,vehicle,method,notes
+M001,R1,2026-12-02,07:45:00,08:03:30,10.7691,106.7064,10.7975,106.7215,,motorbike,grabbike_receipt,Ví dụ - xóa dòng này khi nhập thật
