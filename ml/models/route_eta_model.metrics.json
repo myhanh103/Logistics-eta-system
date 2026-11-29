@@ -1,6 +1,6 @@
 {
   "version": "route_eta_ratio_v1",
-  "trained_at": "2026-11-28T10:56:49+00:00",
+  "trained_at": "2026-11-29T09:31:22+00:00",
   "data_files": [
     "data/trips_history.csv"
   ],
@@ -18,6 +18,10 @@
     "day_of_week",
     "is_weekend",
     "is_peak"
+  ],
+  "ratio_range": [
+    0.667,
+    2.486
   ],
   "target": "actual_travel_time / ref_time_min (ETA = thời gian OSRM x hệ số)",
   "metrics": {

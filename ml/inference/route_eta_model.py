@@ -25,8 +25,10 @@ logger = logging.getLogger(__name__)
 
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "route_eta_model.joblib"
 
-# Giới hạn an toàn cho hệ số kẹt xe dự báo (ETA / thời gian OSRM)
-MIN_RATIO, MAX_RATIO = 0.8, 4.0
+# Giới hạn an toàn cho hệ số kẹt xe dự báo (ETA / thời gian OSRM), dùng khi model
+# không lưu ratio_range. Thời gian OSRM ở TP.HCM có thể thấp hơn thực tế 3-5 lần
+# vào giờ cao điểm, nên không đặt trần quá thấp.
+MIN_RATIO, MAX_RATIO = 0.5, 8.0
 
 VN_TZ = timezone(timedelta(hours=7))
 
@@ -83,8 +85,9 @@ def predict_route_etas(routes: list[dict], departure_time: datetime, path: Path 
         logger.exception("Dự báo ETA bằng model thất bại")
         return None
 
+    low, high = bundle.get("ratio_range") or (MIN_RATIO, MAX_RATIO)
     etas = []
     for ref, ratio in zip(reference, ratios):
-        ratio = min(max(float(ratio), MIN_RATIO), MAX_RATIO)
+        ratio = min(max(float(ratio), low), high)
         etas.append(round(ref * ratio, 1))
     return etas

@@ -340,6 +340,11 @@ def main() -> None:
         "rows_by_source": df["source"].value_counts().to_dict(),
         "reference": ref_counts,
         "features": FEATURES,
+        # Khoảng hệ số kẹt xe gặp trong dữ liệu (nới 20%); backend kẹp dự báo trong khoảng này
+        "ratio_range": [
+            round(float((df["actual_travel_time"] / df["ref_time_min"]).min()) * 0.8, 3),
+            round(float((df["actual_travel_time"] / df["ref_time_min"]).max()) * 1.2, 3),
+        ],
         "target": "actual_travel_time / ref_time_min (ETA = thời gian OSRM x hệ số)",
         "metrics": {"time_split": {"overall": overall, "by_source": by_source},
                     "leave_one_route_out": loro},
