@@ -2,7 +2,10 @@
 import requests
 
 # Địa chỉ dịch vụ tìm đường OSRM
-OSRM_URL = "https://router.project-osrm.org/route/v1/driving"
+from osm.routing.osrm_config import osrm_service_url
+
+# Đọc OSRM_BASE_URL (mặc định máy chủ demo công cộng), xem osm/routing/osrm_config.py
+OSRM_URL = osrm_service_url("route")
 
 
 def get_route_from_osrm(lon1, lat1, lon2, lat2):
@@ -23,7 +26,7 @@ def get_route_from_osrm(lon1, lat1, lon2, lat2):
         raise ValueError("Vĩ độ không hợp lệ")
 
     # 2. Tạo URL gửi đến OSRM
-    url = f"{OSRM_URL}/{lon1},{lat1};{lon2},{lat2}"
+    url = f"{osrm_service_url('route')}/{lon1},{lat1};{lon2},{lat2}"
 
     params = {
         "overview": "full",
@@ -80,7 +83,7 @@ def get_route_with_error_handling(coordinates_list):
 
     # Format chuỗi tọa độ cho OSRM: lon1,lat1;lon2,lat2;...
     coords_str = ";".join([f"{lon},{lat}" for lon, lat in coordinates_list])
-    url = f"{OSRM_URL}/{coords_str}"
+    url = f"{osrm_service_url('route')}/{coords_str}"
     
     params = {
         "overview": "full",

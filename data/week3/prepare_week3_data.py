@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import argparse
 import hashlib
 import json
@@ -399,7 +400,7 @@ def try_osrm(segments: pd.DataFrame, trips: pd.DataFrame) -> tuple[pd.DataFrame,
         return segments, trips, "Khong co thu vien requests - bo qua OSRM"
     ok = 0
     for i, s in segments.iterrows():
-        url = (f"https://router.project-osrm.org/route/v1/driving/"
+        url = (f"{os.getenv('OSRM_BASE_URL', 'https://router.project-osrm.org').rstrip('/')}/route/v1/driving/"
                f"{s.start_lon},{s.start_lat};{s.end_lon},{s.end_lat}?overview=false")
         try:
             r = requests.get(url, timeout=10)

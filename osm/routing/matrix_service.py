@@ -2,6 +2,8 @@ import csv
 import json
 import requests
 
+from osm.routing.osrm_config import osrm_service_url
+
 def calculate_travel_time_matrix(locations):
     """
     locations: Danh sách các điểm gồm Kho và các điểm giao, ví dụ:
@@ -14,7 +16,7 @@ def calculate_travel_time_matrix(locations):
         return {"success": False, "error": "Cần ít nhất 2 điểm (1 kho và 1 điểm giao trở lên)."}
 
     coords_str = ";".join([f"{loc['lon']},{loc['lat']}" for loc in locations])
-    url = f"http://router.project-osrm.org/table/v1/driving/{coords_str}"
+    url = f"{osrm_service_url('table')}/{coords_str}"
     
     params = {
         "annotations": "duration,distance"

@@ -1,16 +1,247 @@
-import React,{useEffect,useState} from "react";
-import {getTripStatus,ingestGps} from "../services/trackingApi";
+import React, { useEffect, useState } from "react";
+import {
+  AlertTriangle,
+  CircleDot,
+  Clock3,
+  Loader2,
+  MapPin,
+  Navigation,
+  RefreshCw,
+  Route as RouteIcon,
+  Send,
+} from "lucide-react";
+
+import { getTripStatus, ingestGps } from "../services/trackingApi";
 import LiveVehicleMap from "../components/LiveVehicleMap";
-export default function LiveTrackingPage(){
- const [tripId,setTripId]=useState("TRIP_101"),[status,setStatus]=useState(null),[lat,setLat]=useState("10.7760"),[lng,setLng]=useState("106.7062"),[speed,setSpeed]=useState("28"),[error,setError]=useState(""),[busy,setBusy]=useState(false),[lastAction,setLastAction]=useState("");
- async function refresh(){try{const data=await getTripStatus(tripId);setStatus(data);setError("");if(data.last_known_location){setLat(String(data.last_known_location.lat));setLng(String(data.last_known_location.lng));}}catch(e){setError(e.message);}}
- useEffect(()=>{refresh();const id=setInterval(refresh,10000);return()=>clearInterval(id);},[tripId]);
- async function sendGps(e){e.preventDefault();setBusy(true);setError("");try{const data=await ingestGps({trip_id:tripId,device_id:status?.vehicle_id||"TRUCK_01",lat:Number(lat),lng:Number(lng),speed_kmh:Number(speed),timestamp:new Date().toISOString()});setLastAction(data.message);await refresh();}catch(e){setError(e.message);}finally{setBusy(false);}}
- const risk=(status?.delay_risk||"").toLowerCase();
- return <section className="feature-page"><div className="feature-heading"><div><p className="eyebrow">WEEK 4 · REAL-TIME OPERATIONS</p><h1>Live Delivery Tracking</h1><p>Theo dõi trạng thái chuyến, gửi GPS và cập nhật ETA.</p></div><button className="feature-button secondary" onClick={refresh}>Làm mới trạng thái</button></div>
- <div className="tracking-toolbar"><label>Mã chuyến đi<input value={tripId} onChange={e=>setTripId(e.target.value)} placeholder="TRIP_101"/></label><span>Polling trạng thái mỗi 10 giây</span></div>
- {error&&<p className="feature-error">{error}</p>}
- {status&&<><div className="feature-kpis"><article><span>Trạng thái</span><strong className="kpi-small">{status.status}</strong></article><article><span>ETA còn lại</span><strong>{status.updated_eta_min} phút</strong></article><article><span>Quãng đường còn lại</span><strong>{status.remaining_distance_km} km</strong></article><article><span>Rủi ro trễ</span><strong className={`risk-${risk}`}>{status.delay_risk}</strong></article></div><div className="feature-layout"><div className="feature-panel"><h2>Vị trí phương tiện</h2><p>Xe: {status.vehicle_id} · Cập nhật: {status.last_timestamp||"Chưa có"}</p><LiveVehicleMap location={status.last_known_location} /></div><div className="feature-panel"><h2>Tiến độ giao hàng</h2><p>Điểm tiếp theo: <strong>{status.current_next_stop||"—"}</strong></p><p>Đã hoàn thành: {(status.completed_stops||[]).join(", ")||"Chưa có"}</p><p>Còn lại: {(status.remaining_stops||[]).join(", ")||"Không còn điểm giao"}</p></div></div></>}
- <form className="feature-panel gps-form" onSubmit={sendGps}><h2>Gửi tín hiệu GPS</h2><p className="feature-note">Dùng để mô phỏng thiết bị gửi vị trí lên API GPS ingest.</p><div className="feature-fields three"><label>Latitude<input type="number" step="any" value={lat} onChange={e=>setLat(e.target.value)} required/></label><label>Longitude<input type="number" step="any" value={lng} onChange={e=>setLng(e.target.value)} required/></label><label>Tốc độ (km/h)<input type="number" min="0" step="any" value={speed} onChange={e=>setSpeed(e.target.value)} required/></label></div><button className="feature-button" disabled={busy}>{busy?"Đang gửi GPS…":"Gửi GPS và tính lại ETA"}</button>{lastAction&&<p className="feature-success">{lastAction}</p>}</form>
- </section>;
+import { ErrorAlert, Field, PageHeader, StatCard, SuccessAlert } from "@/components/common";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+const TRIP_STATUS = {
+  IN_TRANSIT: "Đang giao",
+  COMPLETED: "Đã hoàn thành",
+  DELIVERED: "Đã giao",
+};
+
+// Giá trị delay_risk từ backend (realtime_eta_service.py)
+const RISK = {
+  on_time: { label: "Đúng giờ", className: "text-success" },
+  at_risk: { label: "Có nguy cơ trễ", className: "text-warning" },
+  late: { label: "Trễ", className: "text-destructive" },
+};
+
+export default function LiveTrackingPage() {
+  const [tripId, setTripId] = useState("TRIP_101");
+  const [status, setStatus] = useState(null);
+  const [lat, setLat] = useState("10.7760");
+  const [lng, setLng] = useState("106.7062");
+  const [speed, setSpeed] = useState("28");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [lastAction, setLastAction] = useState("");
+
+  async function refresh() {
+    try {
+      const data = await getTripStatus(tripId);
+      setStatus(data);
+      setError("");
+      if (data.last_known_location) {
+        setLat(String(data.last_known_location.lat));
+        setLng(String(data.last_known_location.lng));
+      }
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  useEffect(() => {
+    refresh();
+    const id = setInterval(refresh, 10000);
+    return () => clearInterval(id);
+  }, [tripId]);
+
+  async function sendGps(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const data = await ingestGps({
+        trip_id: tripId,
+        device_id: status?.vehicle_id || "TRUCK_01",
+        lat: Number(lat),
+        lng: Number(lng),
+        speed_kmh: Number(speed),
+        timestamp: new Date().toISOString(),
+      });
+      setLastAction(data.message);
+      await refresh();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const risk = (status?.delay_risk || "").toLowerCase();
+  const completed = status?.completed_stops || [];
+  const remaining = status?.remaining_stops || [];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Tuần 4 · Thời gian thực"
+        title="Theo dõi chuyến giao"
+        description="Theo dõi trạng thái chuyến, gửi GPS và cập nhật ETA."
+        actions={
+          <Button variant="outline" onClick={refresh}>
+            <RefreshCw />
+            Làm mới trạng thái
+          </Button>
+        }
+      />
+
+      <Card className="py-4">
+        <CardContent className="flex flex-col gap-3 px-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="grid gap-2">
+            <Label htmlFor="trip-id">Mã chuyến đi</Label>
+            <Input
+              id="trip-id"
+              className="sm:w-56"
+              value={tripId}
+              onChange={(e) => setTripId(e.target.value)}
+              placeholder="TRIP_101"
+            />
+          </div>
+          <span className="text-muted-foreground flex items-center gap-2 text-sm">
+            <span className="relative flex size-2">
+              <span className="bg-success absolute inline-flex size-full animate-ping rounded-full opacity-75" />
+              <span className="bg-success relative inline-flex size-2 rounded-full" />
+            </span>
+            Tự cập nhật trạng thái mỗi 10 giây
+          </span>
+        </CardContent>
+      </Card>
+
+      <ErrorAlert title="Không lấy được trạng thái chuyến">{error}</ErrorAlert>
+
+      {status && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+              label="Trạng thái"
+              value={TRIP_STATUS[status.status] || status.status}
+              hint={TRIP_STATUS[status.status] ? status.status : undefined}
+              icon={CircleDot}
+              valueClassName="text-lg"
+            />
+            <StatCard label="ETA còn lại" value={`${status.updated_eta_min} phút`} icon={Clock3} />
+            <StatCard label="Quãng đường còn lại" value={`${status.remaining_distance_km} km`} icon={RouteIcon} />
+            <StatCard
+              label="Rủi ro trễ"
+              value={RISK[risk]?.label || status.delay_risk}
+              icon={AlertTriangle}
+              valueClassName={cn("text-lg", RISK[risk]?.className)}
+            />
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+            <Card>
+              <CardHeader>
+                <CardTitle>Vị trí phương tiện</CardTitle>
+                <CardDescription>
+                  Xe {status.vehicle_id} · Cập nhật: {status.last_timestamp || "Chưa có"}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <LiveVehicleMap location={status.last_known_location} />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Tiến độ giao hàng</CardTitle>
+                <CardDescription>
+                  Đã giao {completed.length}/{completed.length + remaining.length} điểm
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-5 text-sm">
+                <div className="bg-primary/5 border-primary/20 rounded-lg border p-3">
+                  <p className="text-muted-foreground flex items-center gap-1 text-xs">
+                    <Navigation className="size-3.5" /> Điểm tiếp theo
+                  </p>
+                  <p className="text-primary mt-1 text-lg font-semibold">{status.current_next_stop || "—"}</p>
+                </div>
+                <div className="grid gap-2">
+                  <p className="text-muted-foreground text-xs">Đã hoàn thành</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {completed.length ? (
+                      completed.map((s) => (
+                        <Badge key={s} variant="success">
+                          {s}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-muted-foreground">Chưa có</span>
+                    )}
+                  </div>
+                </div>
+                <div className="grid gap-2">
+                  <p className="text-muted-foreground text-xs">Còn lại</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {remaining.length ? (
+                      remaining.map((s) => (
+                        <Badge key={s} variant="outline">
+                          {s}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-muted-foreground">Không còn điểm giao</span>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <MapPin className="size-4" /> Gửi tín hiệu GPS
+          </CardTitle>
+          <CardDescription>Mô phỏng thiết bị gửi vị trí lên API GPS ingest.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form id="gps-form" className="grid gap-4 sm:grid-cols-3" onSubmit={sendGps}>
+            <Field id="gps-lat" label="Latitude" type="number" step="any" value={lat} onChange={(e) => setLat(e.target.value)} required />
+            <Field id="gps-lng" label="Longitude" type="number" step="any" value={lng} onChange={(e) => setLng(e.target.value)} required />
+            <Field
+              id="gps-speed"
+              label="Tốc độ (km/h)"
+              type="number"
+              min="0"
+              step="any"
+              value={speed}
+              onChange={(e) => setSpeed(e.target.value)}
+              required
+            />
+          </form>
+        </CardContent>
+        <CardFooter className="flex-col items-stretch gap-4 sm:flex-row sm:items-center">
+          <Button type="submit" form="gps-form" disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" /> : <Send />}
+            {busy ? "Đang gửi GPS…" : "Gửi GPS và tính lại ETA"}
+          </Button>
+          <div className="flex-1">
+            <SuccessAlert>{lastAction}</SuccessAlert>
+          </div>
+        </CardFooter>
+      </Card>
+    </div>
+  );
 }

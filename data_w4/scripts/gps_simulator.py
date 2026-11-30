@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import argparse
 import hashlib
 import json
@@ -86,7 +87,7 @@ def get_geometry(a, b, use_osrm, stats):
         stats["osrm"] += 1
         return [(la, lo) for lo, la in data["coordinates"]], "osrm"
     if use_osrm:
-        url = (f"https://router.project-osrm.org/route/v1/driving/{a[1]:.6f},{a[0]:.6f};"
+        url = (f"{os.getenv('OSRM_BASE_URL', 'https://router.project-osrm.org').rstrip('/')}/route/v1/driving/{a[1]:.6f},{a[0]:.6f};"
                f"{b[1]:.6f},{b[0]:.6f}?overview=full&geometries=geojson")
         try:
             with urllib.request.urlopen(url, timeout=15) as r:

@@ -20,6 +20,7 @@ from app.schemas.gps import GpsPingRequest, GpsPingResponse
 # Import Schemas mới (Tuần 4)
 from app.schemas.gps import GpsIngestRequest, GpsIngestResponse
 from app.schemas.trip import TripStatusResponse
+from osm.routing.osrm_config import osrm_base_url
 
 # Import Services & ML
 from app.services.route_selector import calculate_haversine_distance
@@ -100,6 +101,9 @@ def update_eta(payload: UpdateEtaRequest):
     "/routes/compare-ml",
     response_model=RouteCompareResponse,
     status_code=status.HTTP_200_OK,
+    # Đã có bản thay thế: POST /routes/compare (tuyến OSRM thật + model ETA mới).
+    # Giữ lại để không phá test/tài liệu tuần 3; sẽ bỏ sau khi nhóm thống nhất.
+    deprecated=True,
     summary="[3.5.2] So sánh các tuyến đường tích hợp mô hình ML Random Forest (/routes/compare dành cho bản OSRM thật mà frontend đang dùng)"
 )
 def compare_routes_ml(payload: RouteCompareRequest):
@@ -165,7 +169,7 @@ def plan_multistop_route(payload: MultistopRequest):
     ]
 
     try:
-        osrm_url = os.getenv("OSRM_BASE_URL", "http://router.project-osrm.org").replace("\\", "").rstrip("/")
+        osrm_url = osrm_base_url()
         config = OsrmConfig.from_sources(
             base_url=osrm_url,
             max_attempts=2,

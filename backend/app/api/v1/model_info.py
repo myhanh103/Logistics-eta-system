@@ -1,0 +1,46 @@
+"""
+GET /api/v1/model/metrics: kết quả đánh giá model ETA cho trang "Đánh giá mô hình".
+
+Đọc ml/models/route_eta_model.metrics.json (do ml/training/train_route_eta_model.py
+tạo ra) và kết quả đo thời gian phản hồi mới nhất trong docs/benchmark/ nếu có.
+"""
+
+import json
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException
+
+from ml.inference.route_eta_model import MODEL_PATH, load_model
+
+router = APIRouter()
+
+REPO_ROOT = Path(__file__).resolve().parents[4]
+METRICS_PATH = MODEL_PATH.with_suffix(".metrics.json")
+BENCHMARK_DIR = REPO_ROOT / "docs" / "benchmark"
+
+
+def _latest_benchmark():
+    files = sorted(BENCHMARK_DIR.glob("benchmark_*.json"))
+    if not files:
+        return None
+    try:
+        return json.loads(files[-1].read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+@router.get("/model/metrics", tags=["Model"], summary="Kết quả đánh giá model ETA (Baseline / RF cũ / RF mới)")
+def get_model_metrics():
+    if not METRICS_PATH.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Chưa có báo cáo đánh giá. Chạy: python ml/training/train_route_eta_model.py",
+        )
+    try:
+        report = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+    except ValueError:
+        raise HTTPException(status_code=500, detail="File báo cáo đánh giá bị lỗi định dạng.")
+
+    report["model_loaded"] = load_model() is not None
+    report["latest_benchmark"] = _latest_benchmark()
+    return report

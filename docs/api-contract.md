@@ -54,7 +54,8 @@
 }
 ```
 - 3.3. *POST /api/v1/routes/compare* (Tuyến thật từ OSRM - frontend React đang dùng)
-- **Mục đích:** Lấy các tuyến thực tế từ OSRM, chọn tuyến tốt nhất bằng thuật toán chọn tuyến của Người 4 (`backend/src/route_selector.py`). ETA hiện là ước tính OSRM, chưa dùng ML.
+- **Mục đích:** Lấy các tuyến thực tế từ OSRM, dự báo ETA từng tuyến bằng model ML (`ml/models/route_eta_model.joblib`: ETA = thời gian OSRM × hệ số kẹt xe theo giờ khởi hành), rồi chọn tuyến có ETA thấp nhất bằng thuật toán của Người 4 (`backend/src/route_selector.py`). Nếu model lỗi hoặc thiếu file, API tự dùng thời gian OSRM.
+- `departure_time` có múi giờ (vd. `...Z` từ `toISOString()`) được đổi về giờ Việt Nam trước khi dự báo.
 
 **Request Body mẫu:**
 ```json
@@ -76,11 +77,13 @@
 - `candidate_routes`: Danh sách tuyến OSRM, mỗi tuyến có `route_id`, `distance_km`, `osrm_duration_min`, `geometry`, `predicted_duration_min`, `prediction_source`
 - `ranking`: Thứ hạng các tuyến (`rank`, `route_id`, `distance_km`, `predicted_eta_minutes`)
 - `selection_reason`: Lý do chọn tuyến
-- `prediction_source`: Nguồn ước tính ETA (`osrm_fallback_not_ml`)
+- `prediction_source`: Nguồn ETA: `ml_random_forest` (dự báo ML) hoặc `osrm_fallback_not_ml` (model chưa sẵn sàng)
+- `model`: `{version, trained_at}` của model ML đã dùng, `null` khi dùng OSRM
 
 `geometry` sử dụng GeoJSON LineString với tọa độ theo thứ tự [longitude, latitude].
 
 - 3.4. *POST /api/v1/routes/compare-ml* (Tích hợp ML Random Forest - Tuần 3)
+- **ĐÃ NGỪNG KHUYẾN NGHỊ (deprecated):** dùng tuyến giả lập và model cũ theo `route_id`. Website dùng `POST /api/v1/routes/compare` (mục 3.3), đã có tuyến OSRM thật và ETA từ model mới.
 - **Mục đích:** So sánh các tuyến đường ứng viên, tích hợp mô hình Machine Learning Random Forest để dự báo ETA và đề xuất tuyến tối ưu. (Trước đây cùng đường dẫn `/routes/compare`; đã tách ra để không đè API OSRM mà frontend đang dùng.)
 
 **Request Body mẫu:**
@@ -257,6 +260,13 @@
   "delay_risk": "on_time"
 }
 ```
+## 5b. API Tìm địa chỉ và Đánh giá model (Tuần 5)
+
+- *GET /api/v1/geocode/search?q=<tên>&limit=5*: tìm địa điểm trong TP.HCM (Nominatim/OpenStreetMap). `q` tối thiểu 3 ký tự. Trả về `results: [{name, display_name, lat, lng}]`. Lỗi kết nối Nominatim → HTTP 502.
+- *GET /api/v1/geocode/reverse?lat=..&lng=..*: tên địa điểm tại tọa độ (dùng khi bấm lên bản đồ). Không tìm được thì `name` là chuỗi tọa độ.
+- Backend gọi Nominatim tối đa 1 request/giây, có cache và User-Agent riêng theo chính sách của Nominatim. Frontend chỉ gọi khi người dùng bấm "Tìm" (không gợi ý theo từng phím gõ).
+- *GET /api/v1/model/metrics*: nội dung `ml/models/route_eta_model.metrics.json` (MAE, tỷ lệ sai lệch ≤ 10 phút của Baseline / RF cũ / RF mới, theo nguồn dữ liệu và tuyến chưa thấy), thêm `model_loaded` và `latest_benchmark` (kết quả `scripts/benchmark_api.py` mới nhất). Chưa train → HTTP 404.
+
 ## 6. Quy chuẩn Xử lý Lỗi (Error Handling & HTTP Status Codes)
 - **400 Bad Request:** Dữ liệu gửi lên không đúng logic (ví dụ: trip_id bị rỗng, danh sách delivery_points bị trống).
 - **404 Not Found:** Không tìm thấy chuyến đi (trip_id) hoặc tập tin dữ liệu cấu hình.

@@ -1,6 +1,7 @@
 # osm/routing/remaining_route_service.py
 import requests
 from osm.routing.route_matcher import check_off_route
+from osm.routing.osrm_config import osrm_service_url
 
 def get_remaining_route(current_gps, next_stop_gps, trip_id="T001", next_stop_id="O002", threshold_meters=50.0):
     """
@@ -13,8 +14,8 @@ def get_remaining_route(current_gps, next_stop_gps, trip_id="T001", next_stop_id
     :param threshold_meters: Ngưỡng lệch tuyến.
     :return: Dictionary chuẩn định dạng JSON mẫu yêu cầu của tuần 4.
     """
-    # URL OSRM public server
-    url = f"http://router.project-osrm.org/route/v1/driving/{current_gps[1]},{current_gps[0]};{next_stop_gps[1]},{next_stop_gps[0]}?overview=full&geometries=geojson"
+    # OSRM: đọc OSRM_BASE_URL (mặc định máy chủ demo công cộng)
+    url = f"{osrm_service_url('route')}/{current_gps[1]},{current_gps[0]};{next_stop_gps[1]},{next_stop_gps[0]}?overview=full&geometries=geojson"
     
     try:
         response = requests.get(url, timeout=5)
