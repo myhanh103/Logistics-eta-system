@@ -204,6 +204,9 @@
 ## 5. API GPS Realtime & Quản lý Chuyến đi (Tuần 4)
 - 5.1. *POST /api/v1/gps/ingest*
 - **Mục đích:** Tiếp nhận tín hiệu GPS telemetry theo thời gian thực từ thiết bị/script giả lập (Người 2), lưu vết vị trí/điểm hoàn thành (Người 4), tính toán lại ETA còn lại qua ML/OSRM (Người 3) và phát cảnh báo rủi ro trễ deadline.
+- **Cách tính ETA (tuần 5):** OSRM tính đường còn lại từ vị trí xe qua các điểm chưa giao theo thứ tự; model `ml/models/route_eta_model.joblib` dự báo ETA tới điểm tiếp theo (`updated_eta_min`) và tới điểm cuối (`eta_to_last_stop_min`) theo giờ của `timestamp`. `source`: `ML_ROUTE_ETA` (dự báo ML), `OSRM_NO_ML` (model chưa sẵn sàng) hoặc `FALLBACK_HAVERSINE` (không gọi được OSRM). Xe chạy < 10 km/h khi còn > 0,3 km: cộng 4 phút. `delay_risk` so giờ đến dự kiến với `deadline` của điểm giao nếu có (trễ: `late`, còn < 5 phút: `at_risk`), không có thì dùng ngưỡng 20/30 phút.
+- `timestamp` phải theo ISO 8601; sai định dạng → 422. Response có thêm `remaining_total_distance_km`, `eta_to_last_stop_min`.
+- *GET /api/v1/trips/{trip_id}/status* trả thêm: `eta_source`, `remaining_total_distance_km`, `eta_to_last_stop_min`, `remaining_geometry` (GeoJSON LineString đường còn lại) và `stops` (`order_id`, `lat`, `lng`, `status`) để vẽ bản đồ.
 
 **Request Body mẫu:**
 ```json

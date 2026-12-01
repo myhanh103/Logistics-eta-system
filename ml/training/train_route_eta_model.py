@@ -132,7 +132,9 @@ def fetch_osrm_reference(df: pd.DataFrame, use_network: bool) -> pd.DataFrame:
             print(f"   OSRM {row.route_id}: {best['osrm_duration_min']} phút, {best['distance_km']} km "
                   f"(thực tế ~{row.median_distance_km:.2f} km)")
         if new_rows:
-            cache = pd.concat([cache, pd.DataFrame(new_rows)], ignore_index=True)
+            new_df = pd.DataFrame(new_rows)
+            # Không nối với bảng rỗng (pandas cảnh báo FutureWarning)
+            cache = new_df if cache.empty else pd.concat([cache, new_df], ignore_index=True)
             OSRM_CACHE.parent.mkdir(parents=True, exist_ok=True)
             cache.drop_duplicates(keys, keep="last").to_csv(OSRM_CACHE, index=False)
             merged = pairs.merge(cache[keys + ["osrm_ref_min"]], on=keys, how="left")

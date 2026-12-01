@@ -1,6 +1,6 @@
 {
   "version": "route_eta_ratio_v1",
-  "trained_at": "2026-11-30T16:41:42+00:00",
+  "trained_at": "2026-12-01T11:21:53+00:00",
   "data_files": [
     "data\\trips_history.csv",
     "data\\tomtom_trips.csv"
@@ -73,13 +73,13 @@
           "n": 247
         },
         "rf_old_route_id": {
-          "mae_min": 3.73,
+          "mae_min": 4.02,
           "within_10min_pct": 99.6,
           "n": 247
         },
         "rf_new_ratio": {
           "mae_min": 7.09,
-          "within_10min_pct": 83.8,
+          "within_10min_pct": 83.0,
           "n": 247
         }
       },
@@ -90,12 +90,12 @@
           "n": 247
         },
         "rf_old_route_id": {
-          "mae_min": 3.11,
-          "within_10min_pct": 97.6,
+          "mae_min": 3.42,
+          "within_10min_pct": 93.9,
           "n": 247
         },
         "rf_new_ratio": {
-          "mae_min": 2.35,
+          "mae_min": 2.39,
           "within_10min_pct": 99.6,
           "n": 247
         }
@@ -107,8 +107,8 @@
           "n": 247
         },
         "rf_old_route_id": {
-          "mae_min": 5.95,
-          "within_10min_pct": 83.4,
+          "mae_min": 5.93,
+          "within_10min_pct": 82.6,
           "n": 247
         },
         "rf_new_ratio": {

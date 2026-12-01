@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
+  BrainCircuit,
   CircleDot,
   Clock3,
   Loader2,
@@ -25,6 +26,13 @@ const TRIP_STATUS = {
   IN_TRANSIT: "Đang giao",
   COMPLETED: "Đã hoàn thành",
   DELIVERED: "Đã giao",
+};
+
+// Nguồn ETA từ backend (realtime_eta_service.py)
+const ETA_SOURCE = {
+  ML_ROUTE_ETA: { label: "Dự báo ML", variant: "success" },
+  OSRM_NO_ML: { label: "Ước tính OSRM", variant: "warning" },
+  FALLBACK_HAVERSINE: { label: "Ước lượng đường chim bay", variant: "warning" },
 };
 
 // Giá trị delay_risk từ backend (realtime_eta_service.py)
@@ -138,8 +146,26 @@ export default function LiveTrackingPage() {
               icon={CircleDot}
               valueClassName="text-lg"
             />
-            <StatCard label="ETA còn lại" value={`${status.updated_eta_min} phút`} icon={Clock3} />
-            <StatCard label="Quãng đường còn lại" value={`${status.remaining_distance_km} km`} icon={RouteIcon} />
+            <StatCard
+              label="ETA tới điểm tiếp theo"
+              value={`${status.updated_eta_min} phút`}
+              hint={
+                status.eta_to_last_stop_min != null
+                  ? `Tới điểm cuối: ${status.eta_to_last_stop_min} phút`
+                  : undefined
+              }
+              icon={Clock3}
+            />
+            <StatCard
+              label="Quãng đường tới điểm tiếp theo"
+              value={`${status.remaining_distance_km} km`}
+              hint={
+                status.remaining_total_distance_km != null
+                  ? `Còn lại tổng cộng: ${status.remaining_total_distance_km} km`
+                  : undefined
+              }
+              icon={RouteIcon}
+            />
             <StatCard
               label="Rủi ro trễ"
               value={RISK[risk]?.label || status.delay_risk}
@@ -152,12 +178,47 @@ export default function LiveTrackingPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Vị trí phương tiện</CardTitle>
-                <CardDescription>
-                  Xe {status.vehicle_id} · Cập nhật: {status.last_timestamp || "Chưa có"}
+                <CardDescription className="flex flex-wrap items-center gap-2">
+                  <span>
+                    Xe {status.vehicle_id} · Cập nhật: {status.last_timestamp || "Chưa có"}
+                  </span>
+                  {ETA_SOURCE[status.eta_source] && (
+                    <Badge variant={ETA_SOURCE[status.eta_source].variant}>
+                      <BrainCircuit />
+                      ETA: {ETA_SOURCE[status.eta_source].label}
+                    </Badge>
+                  )}
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <LiveVehicleMap location={status.last_known_location} />
+                <LiveVehicleMap
+                  location={status.last_known_location}
+                  stops={status.stops || []}
+                  nextStopId={status.current_next_stop}
+                  remainingGeometry={status.remaining_geometry}
+                />
+                <div className="text-muted-foreground mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full bg-[#0f172a]" /> Xe
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full bg-[#ea580c]" /> Điểm tiếp theo
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full bg-[#71717a]" /> Chưa giao
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full bg-[#15803d]" /> Đã giao
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-1 w-4 rounded-full bg-[#1d4ed8]" /> Đường còn lại
+                  </span>
+                </div>
+                {!status.remaining_geometry && (
+                  <p className="text-muted-foreground mt-2 text-xs">
+                    Gửi một tín hiệu GPS để tính đường còn lại và ETA mới.
+                  </p>
+                )}
               </CardContent>
             </Card>
 
