@@ -29,6 +29,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { routeColor } from "@/lib/routeColors";
 
 // Điểm mẫu để demo nhanh. Có thể tìm địa điểm bất kỳ hoặc bấm lên bản đồ.
 const PRESETS = [
@@ -120,12 +121,24 @@ function MapPreview({
       </div>
       {visibleRoutes.length > 1 && (
         <div className="bg-background/90 absolute top-3 right-3 z-[400] flex flex-col gap-1 rounded-md border px-3 py-2 text-xs shadow-sm backdrop-blur">
-          <span className="flex items-center gap-2">
-            <span className="h-1 w-5 rounded-full bg-[#1d4ed8]" /> Tuyến đề xuất
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-0 w-5 border-t-2 border-dashed border-[#f97316]" /> Tuyến thay thế
-          </span>
+          {visibleRoutes.map((route) => {
+            const color = routeColor(route.route_id, routes, recommendedRouteId);
+            const isBest = route.route_id === recommendedRouteId;
+            return (
+              <span key={route.route_id} className="flex items-center gap-2">
+                <span
+                  className="w-5 rounded-full"
+                  style={
+                    isBest
+                      ? { height: 4, background: color }
+                      : { height: 0, borderTop: `2px dashed ${color}` }
+                  }
+                />
+                Tuyến {route.route_id}
+                {isBest ? " (đề xuất)" : ""}
+              </span>
+            );
+          })}
         </div>
       )}
     </MapFrame>
@@ -386,7 +399,7 @@ export default function Week2RoutePlanner() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Các tuyến ứng viên</CardTitle>
+                <CardTitle>Các tuyến ứng viên ({routes.length})</CardTitle>
                 <CardDescription>
                   Đang xem: Tuyến {selectedRouteId || "—"}
                   {selectedRouteId === recommendedRouteId ? " (tuyến đề xuất)" : " (tuyến thay thế)"}
@@ -411,10 +424,20 @@ export default function Week2RoutePlanner() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="flex items-center gap-2 font-medium">
-                          <RouteIcon className="text-muted-foreground size-4" />
+                          <span
+                            className="size-3 rounded-full"
+                            style={{ background: routeColor(route.route_id, routes, recommendedRouteId) }}
+                          />
                           Tuyến {route.route_id}
                         </span>
-                        {isBest && <Badge>Đề xuất</Badge>}
+                        <span className="flex gap-1">
+                          {route.candidate_type === "via_point" && (
+                            <Badge variant="outline" title="Tuyến OSRM đi qua một điểm trung gian để có thêm lựa chọn">
+                              Tuyến vòng
+                            </Badge>
+                          )}
+                          {isBest && <Badge>Đề xuất</Badge>}
+                        </span>
                       </div>
                       <div className="mt-3 flex items-end justify-between">
                         <span className="text-muted-foreground text-sm">{formatNumber(route.distance_km)} km</span>

@@ -10,6 +10,7 @@ import {
   useMap,
   useMapEvents
 } from "react-leaflet";
+import { routeColor } from "@/lib/routeColors";
 
 import "leaflet/dist/leaflet.css";
 
@@ -135,7 +136,10 @@ export default function RouteMap({
 
         {onMapClick && <ClickHandler onMapClick={onMapClick} />}
 
-        {preparedRoutes.map((route) => {
+        {/* Vẽ tuyến đang chọn sau cùng để nằm trên các tuyến khác */}
+        {[...preparedRoutes]
+          .sort((a, b) => (a.route_id === selectedRouteId) - (b.route_id === selectedRouteId))
+          .map((route) => {
           const isRecommended =
             route.route_id === recommendedRouteId;
 
@@ -147,11 +151,8 @@ export default function RouteMap({
               key={route.route_id}
               positions={route.positions}
               pathOptions={{
-                // Tuyến đề xuất: xanh đậm
-                // Tuyến thay thế: cam
-                color: isRecommended
-                  ? "#1d4ed8"
-                  : "#f97316",
+                // Tuyến đề xuất: xanh đậm; tuyến thay thế: mỗi tuyến một màu
+                color: routeColor(route.route_id, routes, recommendedRouteId),
 
                 weight: isSelected
                   ? 8
@@ -182,7 +183,7 @@ export default function RouteMap({
               </Tooltip>
             </Polyline>
           );
-        })}
+          })}
 
         {startPoint && (
           <CircleMarker

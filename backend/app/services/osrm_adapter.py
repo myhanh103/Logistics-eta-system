@@ -9,19 +9,18 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-# Sử dụng lại code OSM của Người 1
-from osm.routing.route_service import get_route_from_osrm
+# Sinh nhiều tuyến ứng viên: OSRM alternatives + tuyến qua điểm trung gian
+# (xem osm/routing/candidate_routes.py)
+from osm.routing.candidate_routes import get_candidate_routes as build_candidate_routes
 
 
 def get_candidate_routes(origin, destination):
     """
     origin, destination có dạng:
     {"lat": 10.77, "lng": 106.69}
+
+    Trả tối đa 3 tuyến, mỗi tuyến: route_id, distance_km, osrm_duration_min,
+    geometry, candidate_type ("osrm" | "via_point").
     """
 
-    return get_route_from_osrm(
-        origin["lng"],
-        origin["lat"],
-        destination["lng"],
-        destination["lat"]
-    )
+    return build_candidate_routes(origin, destination)
