@@ -36,6 +36,7 @@ from app.services.multistop_optimizer import (
 # Import Services Tuần 4
 from app.services.trip_state_service import trip_state_service
 from app.services.realtime_eta_service import calculate_realtime_eta_and_risk
+from app.services.realtime_eta_service import parse_timestamp as parse_gps_timestamp
 
 # Thư mục data/ ở gốc repo (không phụ thuộc thư mục đang chạy uvicorn/pytest)
 DATA_DIR = Path(__file__).resolve().parents[4] / "data"
@@ -391,6 +392,12 @@ def ingest_gps_telemetry(payload: GpsIngestRequest):
     if not payload.trip_id.strip():
         raise HTTPException(status_code=400, detail="Mã chuyến đi (trip_id) không được để trống")
 
+    # Kiểm tra timestamp trước khi lưu, để tín hiệu lỗi không làm hỏng trạng thái chuyến
+    try:
+        parse_gps_timestamp(payload.timestamp)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Timestamp GPS phải theo định dạng ISO 8601, vd. 2026-12-01T17:30:00+07:00")
+
     try:
         processed = trip_state_service.process_gps_ping(
             trip_id=payload.trip_id,
@@ -406,31 +413,29 @@ def ingest_gps_telemetry(payload: GpsIngestRequest):
 
     trip = processed["trip"]
     next_stop = processed["next_stop"]
+    next_stop_id = next_stop["order_id"] if next_stop else "FINISHED"
 
-    if next_stop:
-        next_stop_id = next_stop["order_id"]
-        next_lat, next_lng = next_stop["lat"], next_stop["lng"]
-        deadline = next_stop.get("deadline")
-    else:
-        next_stop_id = "FINISHED"
-        next_lat, next_lng = payload.lat, payload.lng
-        deadline = None
-
-    # Tính toán lại ETA thời gian thực & đánh giá rủi ro trễ deadline
+    # Các điểm chưa giao theo thứ tự: OSRM tính đường còn lại qua tất cả,
+    # model ML dự báo ETA tới điểm tiếp theo và tới điểm cuối
+    remaining_stops = [s for s in trip["stops"] if s["status"] == "PENDING"]
     eta_res = calculate_realtime_eta_and_risk(
         current_lat=payload.lat,
         current_lng=payload.lng,
-        next_stop_lat=next_lat,
-        next_stop_lng=next_lng,
+        remaining_stops=remaining_stops,
         speed_kmh=payload.speed_kmh or 0.0,
-        departure_time=payload.timestamp,
-        deadline_iso=deadline
+        timestamp=payload.timestamp,
     )
 
     # Cập nhật các chỉ số mới vào lưu trữ trạng thái chuyến đi
     trip["current_eta_min"] = eta_res["updated_eta_min"]
     trip["remaining_distance_km"] = eta_res["remaining_distance_km"]
     trip["delay_risk"] = eta_res["delay_risk"]
+    trip["eta_source"] = eta_res["source"]
+    trip["remaining_total_distance_km"] = eta_res["remaining_total_distance_km"]
+    trip["eta_to_last_stop_min"] = eta_res["eta_to_last_stop_min"]
+    trip["remaining_geometry"] = eta_res["remaining_geometry"]
+    if not remaining_stops:
+        trip["status"] = "COMPLETED"
 
     return GpsIngestResponse(
         status="SUCCESS",
@@ -443,7 +448,9 @@ def ingest_gps_telemetry(payload: GpsIngestRequest):
         delay_risk=eta_res["delay_risk"],
         source=eta_res["source"],
         traffic_delay_warning=eta_res["traffic_delay_warning"],
-        message=eta_res["warning_message"] or "Cập nhật vị trí và tính lại ETA thành công."
+        message=eta_res["warning_message"] or "Cập nhật vị trí và tính lại ETA thành công.",
+        remaining_total_distance_km=eta_res["remaining_total_distance_km"],
+        eta_to_last_stop_min=eta_res["eta_to_last_stop_min"],
     )
 
 
@@ -476,5 +483,13 @@ def get_trip_status(trip_id: str):
         current_next_stop=current_next,
         remaining_distance_km=trip.get("remaining_distance_km", 0.0),
         updated_eta_min=trip.get("current_eta_min", 0.0),
-        delay_risk=trip.get("delay_risk", "on_time")
+        delay_risk=trip.get("delay_risk", "on_time"),
+        eta_source=trip.get("eta_source"),
+        remaining_total_distance_km=trip.get("remaining_total_distance_km"),
+        eta_to_last_stop_min=trip.get("eta_to_last_stop_min"),
+        remaining_geometry=trip.get("remaining_geometry"),
+        stops=[
+            {"order_id": s["order_id"], "lat": s["lat"], "lng": s["lng"], "status": s["status"]}
+            for s in trip["stops"]
+        ],
     )

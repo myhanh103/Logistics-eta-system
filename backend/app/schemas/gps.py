@@ -39,3 +39,5 @@ class GpsIngestResponse(BaseModel):
     source: str
     traffic_delay_warning: bool
     message: str
+    remaining_total_distance_km: Optional[float] = None
+    eta_to_last_stop_min: Optional[float] = None
