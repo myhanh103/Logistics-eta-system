@@ -28,7 +28,15 @@ Thời gian tham chiếu của mỗi chuyến trong dữ liệu huấn luyện, 
   - So sánh Baseline (trung bình theo tuyến), RF cũ (theo route_id) và RF mới.
   - Kiểm tra "tuyến chưa từng thấy": lần lượt bỏ 1 tuyến khỏi tập train rồi dự báo
     tuyến đó (leave-one-route-out).
+  - MAE theo khung giờ (sáng sớm, cao điểm sáng, trưa, cao điểm chiều, tối, đêm).
   Sau khi đánh giá, model được huấn luyện lại trên toàn bộ dữ liệu rồi mới lưu.
+
+Quãng đường dùng làm đặc trưng: mặc định là cột distance_km của dữ liệu. Với
+--use-osrm-distance thì dùng quãng đường OSRM của cặp điểm (giống website). Lưu ý:
+distance_km của trips_history là ước lượng thủ công (cao hơn OSRM ~1,3-1,7 lần) và
+nhãn của trips_history cao hơn TomTom 1,3-2,8 lần trên cùng cặp điểm; khi quãng
+đường giống nhau, model không còn phân biệt được hai nguồn nên MAE tăng. Xem
+docs/data-notes.md trước khi đổi.
 
 Cách dùng (từ thư mục gốc repo):
   python ml/training/train_route_eta_model.py
@@ -105,8 +113,12 @@ def fetch_osrm_reference(df: pd.DataFrame, use_network: bool) -> pd.DataFrame:
     keys = ["route_id", "origin_lat", "origin_lon", "dest_lat", "dest_lon"]
     pairs = (df.dropna(subset=keys[1:]).groupby(keys, as_index=False)["distance_km"].median()
              .rename(columns={"distance_km": "median_distance_km"}))
-    cache = pd.read_csv(OSRM_CACHE) if OSRM_CACHE.exists() else pd.DataFrame(columns=keys + ["osrm_ref_min"])
-    merged = pairs.merge(cache[keys + ["osrm_ref_min"]], on=keys, how="left")
+    cache = (pd.read_csv(OSRM_CACHE) if OSRM_CACHE.exists()
+             else pd.DataFrame(columns=keys + ["osrm_ref_min", "osrm_distance_km"]))
+    if "osrm_distance_km" not in cache.columns:  # cache cũ chưa lưu quãng đường
+        cache["osrm_distance_km"] = np.nan
+    out_cols = keys + ["osrm_ref_min", "osrm_distance_km"]
+    merged = pairs.merge(cache[out_cols], on=keys, how="left")
     missing = merged[merged["osrm_ref_min"].isna()]
 
     if use_network and not missing.empty:
@@ -125,8 +137,9 @@ def fetch_osrm_reference(df: pd.DataFrame, use_network: bool) -> pd.DataFrame:
                 print(f"   ! OSRM lỗi cho tuyến {row.route_id}: {exc}")
                 print("     -> dùng thời gian tham chiếu xấp xỉ cho các tuyến còn thiếu.")
                 break
-            # Chọn phương án OSRM có quãng đường gần với quãng đường thực tế nhất của tuyến
-            best = min(options, key=lambda o: abs(o["distance_km"] - row.median_distance_km))
+            # Lấy tuyến chính của OSRM (nhanh nhất), giống tuyến R01 mà website gửi cho model.
+            # (Không chọn theo quãng đường ghi trong dữ liệu vì cột đó là ước lượng thủ công.)
+            best = options[0]
             new_rows.append({**{k: getattr(row, k) for k in keys}, "osrm_ref_min": best["osrm_duration_min"],
                              "osrm_distance_km": best["distance_km"]})
             print(f"   OSRM {row.route_id}: {best['osrm_duration_min']} phút, {best['distance_km']} km "
@@ -137,14 +150,16 @@ def fetch_osrm_reference(df: pd.DataFrame, use_network: bool) -> pd.DataFrame:
             cache = new_df if cache.empty else pd.concat([cache, new_df], ignore_index=True)
             OSRM_CACHE.parent.mkdir(parents=True, exist_ok=True)
             cache.drop_duplicates(keys, keep="last").to_csv(OSRM_CACHE, index=False)
-            merged = pairs.merge(cache[keys + ["osrm_ref_min"]], on=keys, how="left")
-    return merged[keys + ["osrm_ref_min"]]
+            merged = pairs.merge(cache[out_cols], on=keys, how="left")
+    return merged[out_cols]
 
 
-def attach_reference(df: pd.DataFrame, use_network: bool) -> pd.DataFrame:
+def attach_reference(df: pd.DataFrame, use_network: bool, use_osrm_distance: bool = False) -> pd.DataFrame:
     df = df.copy()
     df["ref_time_min"] = np.nan
     df["ref_source"] = ""
+    df["distance_reported_km"] = df["distance_km"]
+    df["distance_source"] = "reported"
 
     has_osrm = df["osrm_time_min"] > 0
     df.loc[has_osrm, "ref_time_min"] = df.loc[has_osrm, "osrm_time_min"]
@@ -155,10 +170,15 @@ def attach_reference(df: pd.DataFrame, use_network: bool) -> pd.DataFrame:
     if not ref.empty:
         df = df.merge(ref, on=keys, how="left")
         df["osrm_ref_min"] = pd.to_numeric(df["osrm_ref_min"], errors="coerce")
+        df["osrm_distance_km"] = pd.to_numeric(df["osrm_distance_km"], errors="coerce")
         fill = df["ref_time_min"].isna() & (df["osrm_ref_min"] > 0)
         df.loc[fill, "ref_time_min"] = df.loc[fill, "osrm_ref_min"]
         df.loc[fill, "ref_source"] = "osrm"
-        df = df.drop(columns="osrm_ref_min")
+        if use_osrm_distance:
+            use = fill & (df["osrm_distance_km"] > 0)
+            df.loc[use, "distance_km"] = df.loc[use, "osrm_distance_km"]
+            df.loc[use, "distance_source"] = "osrm"
+        df = df.drop(columns=["osrm_ref_min", "osrm_distance_km"])
 
     # Xấp xỉ khi không có OSRM
     fill = df["ref_time_min"].isna() & (df["no_traffic_time_min"] > 0)
@@ -216,6 +236,20 @@ def fit_old_model(train: pd.DataFrame) -> Pipeline:
     return pipe.fit(_old_frame(train), train["actual_travel_time"])
 
 
+TIME_SLOTS = [  # (mã, tên hiển thị, giờ bắt đầu..kết thúc), cùng cách chia với trips_history
+    ("sang_som", "Sáng sớm (6h)", range(6, 7)),
+    ("cao_diem_sang", "Cao điểm sáng (7-9h)", range(7, 10)),
+    ("trua", "Trưa (10-14h)", range(10, 15)),
+    ("cao_diem_chieu", "Cao điểm chiều (15-19h)", range(15, 20)),
+    ("toi", "Tối (20-23h)", range(20, 24)),
+    ("dem", "Đêm (0-5h)", range(0, 6)),
+]
+
+
+def time_slot_of(hour: int) -> str:
+    return next(code for code, _, hours in TIME_SLOTS if hour in hours)
+
+
 def metrics(y_true, y_pred) -> dict:
     err = np.abs(np.asarray(y_true) - np.asarray(y_pred))
     return {"mae_min": round(float(err.mean()), 2),
@@ -264,6 +298,8 @@ def main() -> None:
     parser.add_argument("--data", nargs="+", type=Path, help="Các file CSV (mặc định: các file có sẵn trong data/)")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--no-osrm", action="store_true", help="Không gọi OSRM, dùng thời gian tham chiếu xấp xỉ")
+    parser.add_argument("--use-osrm-distance", action="store_true",
+                        help="Dùng quãng đường OSRM của cặp điểm thay cho distance_km trong dữ liệu")
     args = parser.parse_args()
 
     files = args.data or [p for p in DEFAULT_DATA if p.exists()]
@@ -280,9 +316,11 @@ def main() -> None:
         note = " (chỉ dùng để train)" if source in TRAIN_ONLY_SOURCES else ""
         print(f"   - {source}: {n}{note}")
 
-    df = attach_reference(df, use_network=not args.no_osrm)
+    df = attach_reference(df, use_network=not args.no_osrm, use_osrm_distance=args.use_osrm_distance)
     ref_counts = df["ref_source"].value_counts().to_dict()
+    distance_counts = df["distance_source"].value_counts().to_dict()
     print(f" Thời gian tham chiếu: {ref_counts}")
+    print(f" Quãng đường dùng làm đặc trưng: {distance_counts}")
     if "route_p05_approx" in ref_counts or "tomtom_free_flow" in ref_counts:
         print("   ! Có dòng dùng thời gian tham chiếu XẤP XỈ (không phải OSRM). Chạy lại trên máy có mạng\n"
               "     để lấy thời gian OSRM, khi đó ETA trên website sẽ khớp thang đo tốt hơn.")
@@ -304,6 +342,20 @@ def main() -> None:
     print_table("1) MAE (phút) trên tập test, chia theo thời gian:", rows)
     for name in ("baseline_route_mean", "rf_old_route_id", "rf_new_ratio"):
         print(f"     Tỷ lệ sai số <= {TOLERANCE_MIN} phút - {name}: {overall[name]['within_10min_pct']}%")
+
+    # 1b. Theo khung giờ: model sai nhiều nhất lúc nào?
+    test["_slot"] = test["departure"].dt.hour.map(time_slot_of)
+    by_time_slot = {}
+    for code, label, _ in TIME_SLOTS:
+        g = test[test["_slot"] == code]
+        if g.empty:
+            continue
+        by_time_slot[code] = {"label": label,
+                              "baseline_route_mean": metrics(g["actual_travel_time"], g["_b"]),
+                              "rf_old_route_id": metrics(g["actual_travel_time"], g["_o"]),
+                              "rf_new_ratio": metrics(g["actual_travel_time"], g["_n"])}
+    print_table("1b) MAE (phút) theo khung giờ, tập test:",
+                [(v["label"], v) for v in by_time_slot.values()])
 
     # 2. Tuyến chưa từng thấy (leave-one-route-out)
     loro = {}
@@ -349,7 +401,8 @@ def main() -> None:
             round(float((df["actual_travel_time"] / df["ref_time_min"]).max()) * 1.2, 3),
         ],
         "target": "actual_travel_time / ref_time_min (ETA = thời gian OSRM x hệ số)",
-        "metrics": {"time_split": {"overall": overall, "by_source": by_source},
+        "distance_source": distance_counts,
+        "metrics": {"time_split": {"overall": overall, "by_source": by_source, "by_time_slot": by_time_slot},
                     "leave_one_route_out": loro},
         "note": ("Dữ liệu map_estimate / map_api_forecast là ước tính của bản đồ, "
                  "không phải thời gian đo thật; chỉ MAE trên nguồn 'measured' phản ánh độ chính xác thực tế."),

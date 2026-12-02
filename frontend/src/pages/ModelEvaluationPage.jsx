@@ -133,6 +133,7 @@ export default function ModelEvaluationPage() {
   const overall = data?.metrics?.time_split?.overall;
   const bySource = data?.metrics?.time_split?.by_source || {};
   const loro = data?.metrics?.leave_one_route_out || {};
+  const byTimeSlot = data?.metrics?.time_split?.by_time_slot || {};
   const newModel = overall?.rf_new_ratio;
   const approxReference = Object.keys(data?.reference || {}).some((k) => k !== "osrm");
   const benchmark = data?.latest_benchmark;
@@ -291,6 +292,25 @@ export default function ModelEvaluationPage() {
               </CardContent>
             </Card>
           </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>MAE theo khung giờ (phút)</CardTitle>
+              <CardDescription>
+                Model sai nhiều nhất vào khung giờ nào. Tập test chia theo thời gian.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {Object.keys(byTimeSlot).length ? (
+                <CompareTable
+                  firstColumn="Khung giờ"
+                  rows={Object.values(byTimeSlot).map((v) => [v.label, v])}
+                />
+              ) : (
+                <EmptyState>Chưa có. Train lại bằng ml/training/train_route_eta_model.py để có bảng này.</EmptyState>
+              )}
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>

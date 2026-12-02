@@ -18,4 +18,5 @@ class TripStatusResponse(BaseModel):
     remaining_total_distance_km: Optional[float] = None   # qua tất cả điểm chưa giao
     eta_to_last_stop_min: Optional[float] = None
     remaining_geometry: Optional[Dict[str, Any]] = None   # GeoJSON LineString đường còn lại
+    planned_geometry: Optional[Dict[str, Any]] = None     # đường dự kiến kho -> các điểm (chuyến tạo bằng POST /trips)
     stops: List[Dict[str, Any]] = []      # [{order_id, lat, lng, status}]

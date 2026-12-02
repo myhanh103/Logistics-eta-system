@@ -436,6 +436,7 @@ def ingest_gps_telemetry(payload: GpsIngestRequest):
     trip["remaining_geometry"] = eta_res["remaining_geometry"]
     if not remaining_stops:
         trip["status"] = "COMPLETED"
+    trip_state_service.save(trip)   # ghi vào SQLite để khởi động lại không mất
 
     return GpsIngestResponse(
         status="SUCCESS",
@@ -488,6 +489,7 @@ def get_trip_status(trip_id: str):
         remaining_total_distance_km=trip.get("remaining_total_distance_km"),
         eta_to_last_stop_min=trip.get("eta_to_last_stop_min"),
         remaining_geometry=trip.get("remaining_geometry"),
+        planned_geometry=trip.get("planned_geometry"),
         stops=[
             {"order_id": s["order_id"], "lat": s["lat"], "lng": s["lng"], "status": s["status"]}
             for s in trip["stops"]

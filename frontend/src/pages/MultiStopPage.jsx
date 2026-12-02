@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Clock3, Loader2, PackageOpen, Plus, Route as RouteIcon, Sparkles, Trash2, Warehouse } from "lucide-react";
+import { Clock3, Loader2, PackageOpen, Plus, Route as RouteIcon, Sparkles, Trash2, Truck, Warehouse } from "lucide-react";
 
 import { optimizeMultiStop } from "../services/multiStopApi";
+import { createTrip } from "../services/trackingApi";
 import MultiStopMap from "../components/MultiStopMap";
 import { EmptyState, ErrorAlert, Field, PageHeader, StatCard } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
@@ -17,12 +18,42 @@ const blank = () => ({
   deadline_s: "",
 });
 
-export default function MultiStopPage() {
+export default function MultiStopPage({ onOpenTrip }) {
   const [depot, setDepot] = useState({ lat: "10.7691", lng: "106.7064" });
   const [stops, setStops] = useState([blank(), { ...blank(), order_id: "ORD_02", lat: "10.7843", lng: "106.7064" }]);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [tripError, setTripError] = useState("");
+
+  // Tạo chuyến theo thứ tự đã tối ưu; deadline (giây từ lúc xuất phát) đổi thành giờ thật tính từ bây giờ
+  async function startTrip() {
+    setCreating(true);
+    setTripError("");
+    try {
+      const now = Date.now();
+      const deadlineOf = Object.fromEntries(stops.map((s) => [s.order_id, s.deadline_s]));
+      const trip = await createTrip({
+        vehicle_id: "TRUCK_01",
+        depot: { lat: Number(depot.lat), lng: Number(depot.lng) },
+        stops: result.stops.map((s) => {
+          const d = deadlineOf[s.order_id];
+          return {
+            order_id: s.order_id,
+            lat: s.lat,
+            lng: s.lng,
+            deadline: d === "" || d == null ? null : new Date(now + Number(d) * 1000).toISOString(),
+          };
+        }),
+      });
+      onOpenTrip?.(trip.trip_id);
+    } catch (e) {
+      setTripError(e.message);
+    } finally {
+      setCreating(false);
+    }
+  }
 
   const update = (i, key, value) => setStops((old) => old.map((s, n) => (n === i ? { ...s, [key]: value } : s)));
 
@@ -30,6 +61,7 @@ export default function MultiStopPage() {
     e.preventDefault();
     setError("");
     setResult(null);
+    setTripError("");
     if (stops.length < 1) {
       setError("Cần ít nhất một điểm giao.");
       return;
@@ -225,7 +257,17 @@ export default function MultiStopPage() {
                     ))}
                   </ol>
                   <MultiStopMap depot={depot} stops={result.stops || []} />
+                  <ErrorAlert title="Không tạo được chuyến">{tripError}</ErrorAlert>
                 </CardContent>
+                <CardFooter className="flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-muted-foreground text-xs">
+                    Lưu chuyến theo thứ tự trên rồi mở ở trang “Theo dõi chuyến” để gửi GPS hoặc phát lại.
+                  </p>
+                  <Button onClick={startTrip} disabled={creating || !(result.stops || []).length}>
+                    {creating ? <Loader2 className="animate-spin" /> : <Truck />}
+                    {creating ? "Đang tạo chuyến…" : "Tạo chuyến và theo dõi"}
+                  </Button>
+                </CardFooter>
               </Card>
             </>
           ) : (
