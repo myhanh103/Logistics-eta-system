@@ -20,5 +20,8 @@ build/
 .vscode/
 .idea/
 
+# Trạng thái chuyến đi lưu cục bộ (SQLite)
+backend/data/
+
 # OSRM: bản đồ và dữ liệu đã tiền xử lý (rất lớn)
 osrm/data/

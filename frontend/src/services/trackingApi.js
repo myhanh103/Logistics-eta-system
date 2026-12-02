@@ -5,3 +5,15 @@ export function ingestGps(payload) {
 export function getTripStatus(tripId) {
   return apiRequest(`/trips/${encodeURIComponent(tripId)}/status`);
 }
+export function createTrip(payload) {
+  return apiRequest("/trips", { method: "POST", body: JSON.stringify(payload) });
+}
+export function listTrips() {
+  return apiRequest("/trips");
+}
+export function resetTrip(tripId) {
+  return apiRequest(`/trips/${encodeURIComponent(tripId)}/reset`, { method: "POST" });
+}
+export function getTripReplay(tripId, stepM = 200) {
+  return apiRequest(`/trips/${encodeURIComponent(tripId)}/replay?step_m=${stepM}`);
+}

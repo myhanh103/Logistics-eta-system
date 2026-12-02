@@ -20,6 +20,12 @@ const PAGES = [
 
 function App() {
   const [page, setPage] = useState("routes");
+  // Chuyến vừa tạo ở "Giao nhiều điểm" -> mở ngay ở "Theo dõi chuyến"
+  const [openTripId, setOpenTripId] = useState(null);
+  const openTrip = (tripId) => {
+    setOpenTripId(tripId);
+    setPage("tracking");
+  };
 
   return (
     <Tabs value={page} onValueChange={setPage} className="min-h-screen gap-0">
@@ -49,7 +55,7 @@ function App() {
       <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
         {PAGES.map(({ id, Component }) => (
           <TabsContent key={id} value={id}>
-            <Component />
+            <Component onOpenTrip={openTrip} openTripId={openTripId} />
           </TabsContent>
         ))}
       </main>

@@ -5,6 +5,7 @@ import { MapFrame } from "@/components/common";
 
 const COLORS = {
   route: "#1d4ed8",
+  planned: "#71717a",
   next: "#ea580c",
   vehicle: "#0f172a",
   pending: "#71717a",
@@ -22,15 +23,15 @@ function FitBounds({ points }) {
   return null;
 }
 
-export default function LiveVehicleMap({ location, stops = [], nextStopId, remainingGeometry }) {
+export default function LiveVehicleMap({ location, stops = [], nextStopId, remainingGeometry, plannedGeometry }) {
   const center = location ? [location.lat, location.lng] : [10.776, 106.706];
   // GeoJSON [lng, lat] -> Leaflet [lat, lng]
   const remaining = (remainingGeometry?.coordinates || []).map(([lng, lat]) => [lat, lng]);
-  const points = [
-    ...(location ? [[location.lat, location.lng]] : []),
-    ...remaining,
-    ...stops.map((s) => [s.lat, s.lng]),
-  ];
+  const planned = (plannedGeometry?.coordinates || []).map(([lng, lat]) => [lat, lng]);
+  // Có đường dự kiến thì khung bản đồ cố định theo cả chuyến, không nhảy theo từng GPS
+  const points = planned.length
+    ? [...planned, ...stops.map((s) => [s.lat, s.lng])]
+    : [...(location ? [[location.lat, location.lng]] : []), ...remaining, ...stops.map((s) => [s.lat, s.lng])];
   let pendingIndex = 0;
 
   return (
@@ -41,6 +42,12 @@ export default function LiveVehicleMap({ location, stops = [], nextStopId, remai
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <FitBounds points={points} />
+
+        {planned.length > 1 && (
+          <Polyline positions={planned} pathOptions={{ color: COLORS.planned, weight: 4, opacity: 0.6, dashArray: "6 8" }}>
+            <Tooltip sticky>Đường dự kiến của chuyến</Tooltip>
+          </Polyline>
+        )}
 
         {remaining.length > 1 && (
           <Polyline positions={remaining} pathOptions={{ color: COLORS.route, weight: 5, opacity: 0.8 }}>

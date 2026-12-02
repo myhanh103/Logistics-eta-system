@@ -11,6 +11,7 @@ from app.api.v1.real_routes import router as real_routes_router
 # Tìm địa chỉ (Nominatim) và báo cáo đánh giá model
 from app.api.v1.geocode import router as geocode_router
 from app.api.v1.model_info import router as model_info_router
+from app.api.v1.trips import router as trips_router
 
 
 # ==========================================
@@ -87,3 +88,4 @@ app.include_router(
 
 app.include_router(geocode_router, prefix="/api/v1")
 app.include_router(model_info_router, prefix="/api/v1")
+app.include_router(trips_router, prefix="/api/v1")

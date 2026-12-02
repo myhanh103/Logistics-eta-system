@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   BrainCircuit,
@@ -7,12 +7,14 @@ import {
   Loader2,
   MapPin,
   Navigation,
+  Play,
   RefreshCw,
   Route as RouteIcon,
   Send,
+  Square,
 } from "lucide-react";
 
-import { getTripStatus, ingestGps } from "../services/trackingApi";
+import { getTripReplay, getTripStatus, ingestGps, listTrips, resetTrip } from "../services/trackingApi";
 import LiveVehicleMap from "../components/LiveVehicleMap";
 import { ErrorAlert, Field, PageHeader, StatCard, SuccessAlert } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 const TRIP_STATUS = {
+  PLANNED: "Chưa xuất phát",
   IN_TRANSIT: "Đang giao",
   COMPLETED: "Đã hoàn thành",
   DELIVERED: "Đã giao",
@@ -42,8 +45,16 @@ const RISK = {
   late: { label: "Trễ", className: "text-destructive" },
 };
 
-export default function LiveTrackingPage() {
-  const [tripId, setTripId] = useState("TRIP_101");
+// Phát lại: mỗi điểm GPS mô phỏng gửi cách nhau bao lâu (thời gian thật)
+const REPLAY_INTERVAL_MS = { "Chậm": 1500, "Vừa": 800, "Nhanh": 300 };
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export default function LiveTrackingPage({ openTripId }) {
+  const [tripId, setTripId] = useState(openTripId || "TRIP_101");
+  const [savedTrips, setSavedTrips] = useState([]);
+  const [replay, setReplay] = useState(null); // { done, total } khi đang phát lại
+  const [replaySpeed, setReplaySpeed] = useState("Vừa");
+  const stopReplay = useRef(false);
   const [status, setStatus] = useState(null);
   const [lat, setLat] = useState("10.7760");
   const [lng, setLng] = useState("106.7062");
@@ -72,6 +83,49 @@ export default function LiveTrackingPage() {
     return () => clearInterval(id);
   }, [tripId]);
 
+  useEffect(() => {
+    listTrips().then(setSavedTrips).catch(() => {});
+    return () => {
+      stopReplay.current = true; // rời trang thì dừng phát lại
+    };
+  }, []);
+
+  // Phát lại chuyến: đặt lại chuyến, lấy điểm dọc đường dự kiến và gửi lần lượt vào /gps/ingest.
+  // Thời gian GPS là giờ mô phỏng: bắt đầu từ bây giờ, tăng theo quãng đường / tốc độ ở ô "Tốc độ".
+  async function startReplay() {
+    setError("");
+    setLastAction("");
+    stopReplay.current = false;
+    try {
+      await resetTrip(tripId);
+      const { points } = await getTripReplay(tripId);
+      if (!points.length) throw new Error("Chuyến chưa có đường dự kiến để phát lại.");
+      const speedKmh = Math.max(Number(speed) || 25, 5);
+      let simTime = Date.now();
+      setReplay({ done: 0, total: points.length });
+      for (let i = 0; i < points.length && !stopReplay.current; i += 1) {
+        const p = points[i];
+        simTime += Math.max((p.distance_m / (speedKmh / 3.6)) * 1000, 1000);
+        const data = await ingestGps({
+          trip_id: tripId,
+          device_id: status?.vehicle_id || "TRUCK_01",
+          lat: p.lat,
+          lng: p.lng,
+          speed_kmh: speedKmh,
+          timestamp: new Date(simTime).toISOString(),
+        });
+        setLastAction(`[Mô phỏng] ${data.message}`);
+        setReplay({ done: i + 1, total: points.length });
+        await refresh();
+        await sleep(REPLAY_INTERVAL_MS[replaySpeed]);
+      }
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setReplay(null);
+    }
+  }
+
   async function sendGps(e) {
     e.preventDefault();
     setBusy(true);
@@ -83,7 +137,10 @@ export default function LiveTrackingPage() {
         lat: Number(lat),
         lng: Number(lng),
         speed_kmh: Number(speed),
-        timestamp: new Date().toISOString(),
+        // Sau khi phát lại, giờ GPS cuối là giờ mô phỏng (có thể muộn hơn bây giờ)
+        timestamp: new Date(
+          Math.max(Date.now(), (Date.parse(status?.last_timestamp || "") || 0) + 1000)
+        ).toISOString(),
       });
       setLastAction(data.message);
       await refresh();
@@ -120,9 +177,19 @@ export default function LiveTrackingPage() {
               id="trip-id"
               className="sm:w-56"
               value={tripId}
+              list="saved-trips"
+              disabled={!!replay}
               onChange={(e) => setTripId(e.target.value)}
+              onFocus={() => listTrips().then(setSavedTrips).catch(() => {})}
               placeholder="TRIP_101"
             />
+            <datalist id="saved-trips">
+              {savedTrips.map((t) => (
+                <option key={t.trip_id} value={t.trip_id}>
+                  {`${TRIP_STATUS[t.status] || t.status} · ${t.stops_completed}/${t.stops_total} điểm`}
+                </option>
+              ))}
+            </datalist>
           </div>
           <span className="text-muted-foreground flex items-center gap-2 text-sm">
             <span className="relative flex size-2">
@@ -196,6 +263,7 @@ export default function LiveTrackingPage() {
                   stops={status.stops || []}
                   nextStopId={status.current_next_stop}
                   remainingGeometry={status.remaining_geometry}
+                  plannedGeometry={status.planned_geometry}
                 />
                 <div className="text-muted-foreground mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
                   <span className="flex items-center gap-1.5">
@@ -213,6 +281,11 @@ export default function LiveTrackingPage() {
                   <span className="flex items-center gap-1.5">
                     <span className="h-1 w-4 rounded-full bg-[#1d4ed8]" /> Đường còn lại
                   </span>
+                  {status.planned_geometry && (
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-0 w-4 border-t-2 border-dashed border-[#71717a]" /> Đường dự kiến
+                    </span>
+                  )}
                 </div>
                 {!status.remaining_geometry && (
                   <p className="text-muted-foreground mt-2 text-xs">
@@ -272,6 +345,52 @@ export default function LiveTrackingPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle className="flex flex-wrap items-center gap-2">
+            <Play className="size-4" /> Phát lại chuyến
+            <Badge variant="warning">Mô phỏng</Badge>
+          </CardTitle>
+          <CardDescription>
+            Xe giả chạy dọc đường dự kiến từ kho qua các điểm giao, gửi GPS lên backend để xem ETA và rủi ro trễ
+            thay đổi. Chuyến được đặt lại về lúc xuất phát trước khi phát. Đây không phải dữ liệu GPS thật.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-end">
+          <div className="grid gap-2">
+            <Label>Tốc độ phát lại</Label>
+            <div className="flex gap-1">
+              {Object.keys(REPLAY_INTERVAL_MS).map((name) => (
+                <Button
+                  key={name}
+                  type="button"
+                  size="sm"
+                  variant={replaySpeed === name ? "default" : "outline"}
+                  disabled={!!replay}
+                  onClick={() => setReplaySpeed(name)}
+                >
+                  {name}
+                </Button>
+              ))}
+            </div>
+          </div>
+          {replay ? (
+            <Button variant="destructive" onClick={() => (stopReplay.current = true)}>
+              <Square />
+              Dừng ({replay.done}/{replay.total})
+            </Button>
+          ) : (
+            <Button onClick={startReplay} disabled={busy || !status}>
+              <Play />
+              Phát lại chuyến {tripId}
+            </Button>
+          )}
+          <p className="text-muted-foreground text-xs sm:flex-1">
+            Xe chạy theo tốc độ ở ô “Tốc độ (km/h)” bên dưới; giờ GPS là giờ mô phỏng bắt đầu từ bây giờ.
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <MapPin className="size-4" /> Gửi tín hiệu GPS
           </CardTitle>
@@ -294,7 +413,7 @@ export default function LiveTrackingPage() {
           </form>
         </CardContent>
         <CardFooter className="flex-col items-stretch gap-4 sm:flex-row sm:items-center">
-          <Button type="submit" form="gps-form" disabled={busy}>
+          <Button type="submit" form="gps-form" disabled={busy || !!replay}>
             {busy ? <Loader2 className="animate-spin" /> : <Send />}
             {busy ? "Đang gửi GPS…" : "Gửi GPS và tính lại ETA"}
           </Button>

@@ -29,6 +29,17 @@ docs/           api-contract.md (đặc tả API), benchmark/ (kết quả đo)
 
 ## Chạy nhanh
 
+**Một lệnh** (tự tạo `.venv`, cài thư viện lần đầu, bật OSRM riêng nếu đã chuẩn bị, chạy backend + frontend và mở trình duyệt):
+```powershell
+powershell -ExecutionPolicy Bypass -File start.ps1     # Windows
+```
+```bash
+bash start.sh                                          # macOS / Linux
+```
+Thêm `-NoOsrm` / `--no-osrm` để không bật OSRM riêng, `-NoVenv` / `--no-venv` để dùng Python đang có.
+
+Hoặc chạy từng phần:
+
 **Backend** (Python 3.12):
 ```bash
 cd backend
