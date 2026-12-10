@@ -24,6 +24,7 @@ const MODELS = [
 const SOURCE_LABEL = {
   map_estimate: "Ước tính bản đồ (map_estimate)",
   map_api_forecast: "Dự báo TomTom (map_api_forecast)",
+  map_api_live: "TomTom trực tiếp (map_api_live)",
   measured: "Đo thật (measured)",
 };
 

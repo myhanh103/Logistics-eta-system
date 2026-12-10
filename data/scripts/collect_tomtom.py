@@ -30,6 +30,16 @@ Cách dùng (chạy từ thư mục gốc repo):
   các mốc đã lấy được (dữ liệu thô lưu ở data/raw/tomtom/tomtom_raw.csv).
 
 Kết quả: data/tomtom_trips.csv  (dùng với ml/training/train_pipeline.py --data ...)
+
+CHẾ ĐỘ TRỰC TIẾP (--live): mỗi lần chạy hỏi TomTom thời gian đi NGAY LÚC NÀY cho mọi
+tuyến, tức là tính cả giao thông đang diễn ra (kẹt xe, sự cố), không phải dự báo lịch sử.
+Chạy định kỳ bằng cron (VPS) hoặc Task Scheduler, xem docs/thu-thap-tomtom-truc-tiep.md:
+  python data/scripts/collect_tomtom.py --live
+  - Bỏ qua tuyến đã có dữ liệu trong --min-gap phút gần nhất (mặc định 10), nên cron chạy
+    trùng hay chạy lại cũng không sinh dòng lặp.
+  - Kết quả: data/tomtom_live.csv, label_type = "map_api_live", data_source = "tomtom_live".
+    Dữ liệu thô: data/raw/tomtom/tomtom_live_raw.csv.
+  - Lỗi key / hết quota: thoát với mã 1 (xem log), dữ liệu đã có không bị ảnh hưởng.
 """
 
 from __future__ import annotations
@@ -49,6 +59,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ROUTES_FILE = REPO_ROOT / "data" / "trips_history.csv"
 RAW_FILE = REPO_ROOT / "data" / "raw" / "tomtom" / "tomtom_raw.csv"
 OUTPUT_FILE = REPO_ROOT / "data" / "tomtom_trips.csv"
+LIVE_RAW_FILE = REPO_ROOT / "data" / "raw" / "tomtom" / "tomtom_live_raw.csv"
+LIVE_OUTPUT_FILE = REPO_ROOT / "data" / "tomtom_live.csv"
+LIVE_LOCK_FILE = REPO_ROOT / "data" / "raw" / "tomtom" / ".live.lock"
 
 TOMTOM_BASE_URL = "https://api.tomtom.com"
 VN_TZ = timezone(timedelta(hours=7))
@@ -135,13 +148,14 @@ class QuotaOrKeyError(RuntimeError):
     pass
 
 
-def fetch_route(session: requests.Session, base_url: str, key: str, route, depart_at: datetime,
+def fetch_route(session: requests.Session, base_url: str, key: str, route, depart_at: datetime | None,
                 travel_mode: str, max_retries: int = 5) -> dict:
+    """depart_at = None: xuất phát ngay lúc này (giao thông trực tiếp)."""
     locations = f"{route.origin_lat},{route.origin_lon}:{route.dest_lat},{route.dest_lon}"
     url = f"{base_url}/routing/1/calculateRoute/{locations}/json"
     params = {
         "key": key,
-        "departAt": depart_at.isoformat(timespec="seconds"),
+        "departAt": "now" if depart_at is None else depart_at.isoformat(timespec="seconds"),
         "traffic": "true",
         "travelMode": travel_mode,
         "routeType": "fastest",
@@ -149,6 +163,9 @@ def fetch_route(session: requests.Session, base_url: str, key: str, route, depar
         "routeRepresentation": "summaryOnly",
     }
     row = {"route_id": route.route_id, "depart_at": params["departAt"], "travel_mode": travel_mode}
+    if depart_at is None:
+        # Ghi giờ thật lúc gọi (giờ VN) để dựng giờ xuất phát cho chuyến
+        row["depart_at"] = datetime.now(VN_TZ).isoformat(timespec="seconds")
 
     for attempt in range(max_retries):
         try:
@@ -218,7 +235,7 @@ def time_slot(hour: int) -> str:
     return "toi"
 
 
-def build_trips(raw_file: Path, routes: pd.DataFrame, output_file: Path) -> pd.DataFrame:
+def build_trips(raw_file: Path, routes: pd.DataFrame, output_file: Path, live: bool = False) -> pd.DataFrame:
     raw = pd.read_csv(raw_file)
     raw = raw[raw["status"] == "ok"].drop_duplicates(["route_id", "depart_at"], keep="last")
     if raw.empty:
@@ -227,13 +244,13 @@ def build_trips(raw_file: Path, routes: pd.DataFrame, output_file: Path) -> pd.D
 
     dep = pd.to_datetime(raw["depart_at"].str[:19])  # giờ địa phương VN, bỏ phần +07:00
     out = pd.DataFrame({
-        "trip_id": "TT_" + raw["route_id"] + "_" + dep.dt.strftime("%Y%m%d_%H%M"),
+        "trip_id": ("TL_" if live else "TT_") + raw["route_id"] + "_" + dep.dt.strftime("%Y%m%d_%H%M"),
         "route_id": raw["route_id"].values,
         "date": dep.dt.strftime("%Y-%m-%d").values,
         "departure_time": dep.dt.strftime("%H:%M").values,
         "departure_time_full": dep.dt.strftime("%Y-%m-%d %H:%M:%S").values,
         "hour": dep.dt.hour.values,
-        "day_of_week": dep.dt.dayofweek.values,
+        "day_of_week": dep.dt.day_of_week.values,
     })
     out["is_weekend"] = (out["day_of_week"] >= 5).astype(int)
     out["time_slot"] = out["hour"].map(time_slot)
@@ -250,8 +267,8 @@ def build_trips(raw_file: Path, routes: pd.DataFrame, output_file: Path) -> pd.D
     out = out.merge(routes, on="route_id", how="left")
     out["osrm_time_min"] = pd.NA
     out["is_simulated"] = 0
-    out["data_source"] = "tomtom_api"
-    out["label_type"] = "map_api_forecast"
+    out["data_source"] = "tomtom_live" if live else "tomtom_api"
+    out["label_type"] = "map_api_live" if live else "map_api_forecast"
     out["travel_mode"] = raw["travel_mode"].values
 
     first = ["trip_id", "route_id", "route_name"]
@@ -260,6 +277,89 @@ def build_trips(raw_file: Path, routes: pd.DataFrame, output_file: Path) -> pd.D
     output_file.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(output_file, index=False, encoding="utf-8-sig")
     return out
+
+
+# ---------------------------------------------------------------------------
+# Chế độ trực tiếp (--live)
+# ---------------------------------------------------------------------------
+def _hold_lock(lock_file: Path):
+    """Khóa để hai lần cron không chạy chồng nhau (chỉ Linux/macOS; Windows bỏ qua)."""
+    try:
+        import fcntl
+    except ImportError:
+        return None
+    lock_file.parent.mkdir(parents=True, exist_ok=True)
+    fh = lock_file.open("w")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        return False
+    return fh
+
+
+def recent_live_routes(raw_file: Path, now: datetime, min_gap_min: float) -> set[str]:
+    """Tuyến đã có dữ liệu trực tiếp hợp lệ trong min_gap_min phút gần nhất."""
+    if not raw_file.exists() or min_gap_min <= 0:
+        return set()
+    raw = pd.read_csv(raw_file, dtype=str)
+    ok = raw[raw["status"] == "ok"]
+    if ok.empty:
+        return set()
+    times = pd.to_datetime(ok["depart_at"], utc=True, errors="coerce")
+    recent = times >= pd.Timestamp(now).tz_convert("UTC") - pd.Timedelta(minutes=min_gap_min)
+    return set(ok.loc[recent.values, "route_id"])
+
+
+def run_live(args, routes: pd.DataFrame) -> int:
+    lock = _hold_lock(LIVE_LOCK_FILE)
+    if lock is False:
+        print(f"[{datetime.now(VN_TZ):%Y-%m-%d %H:%M}] Lần chạy trước chưa xong, bỏ qua lần này.")
+        return 0
+    now = datetime.now(VN_TZ)
+    skip = recent_live_routes(LIVE_RAW_FILE, now, args.min_gap)
+    todo = [r for r in routes.itertuples(index=False) if r.route_id not in skip]
+    if args.limit:
+        todo = todo[:args.limit]
+    print(f"[{now:%Y-%m-%d %H:%M}] Trực tiếp: {len(todo)} tuyến cần lấy"
+          + (f", bỏ qua {sorted(skip)} (đã có trong {args.min_gap:g} phút)" if skip else ""))
+    if args.dry_run or not todo:
+        return 0
+    if not args.key:
+        print("[LỖI] Thiếu API key. Đặt biến môi trường TOMTOM_API_KEY hoặc truyền --key.")
+        return 1
+
+    LIVE_RAW_FILE.parent.mkdir(parents=True, exist_ok=True)
+    new_file = not LIVE_RAW_FILE.exists()
+    ok = err = 0
+    exit_code = 0
+    with LIVE_RAW_FILE.open("a", newline="", encoding="utf-8") as fh, requests.Session() as session:
+        writer = csv.DictWriter(fh, fieldnames=RAW_COLUMNS)
+        if new_file:
+            writer.writeheader()
+        for route in todo:
+            try:
+                row = fetch_route(session, args.base_url, args.key, route, None, args.travel_mode, max_retries=3)
+            except QuotaOrKeyError as exc:
+                print(f"[DỪNG] {exc}")
+                exit_code = 1
+                break
+            row["fetched_at"] = datetime.now(VN_TZ).isoformat(timespec="seconds")
+            writer.writerow(row)
+            fh.flush()
+            if row["status"] == "ok":
+                ok += 1
+                print(f"  {route.route_id}: {row['travel_time_s'] / 60:.1f} phút "
+                      f"(trễ do giao thông {(row['traffic_delay_s'] or 0) / 60:.1f} phút)")
+            else:
+                err += 1
+                print(f"  ! {route.route_id}: HTTP {row['http_code']} {str(row['error'])[:120]}")
+            time.sleep(1.0 / args.qps)
+
+    if ok:
+        out = build_trips(LIVE_RAW_FILE, all_known_routes(args.routes_file), LIVE_OUTPUT_FILE, live=True)
+        print(f"  -> {ok} ok, {err} lỗi. {LIVE_OUTPUT_FILE.name} có {len(out)} dòng.")
+    return exit_code or (1 if err and not ok else 0)
 
 
 # ---------------------------------------------------------------------------
@@ -281,11 +381,22 @@ def main() -> None:
     parser.add_argument("--limit", type=int, help="Chỉ gọi tối đa N request (để thử)")
     parser.add_argument("--dry-run", action="store_true", help="Chỉ in kế hoạch, không gọi API")
     parser.add_argument("--build-only", action="store_true",
-                        help="Không gọi API, chỉ dựng lại data/tomtom_trips.csv từ dữ liệu thô")
+                        help="Không gọi API, chỉ dựng lại data/tomtom_trips.csv (hoặc tomtom_live.csv với --live)")
+    parser.add_argument("--live", action="store_true",
+                        help="Lấy thời gian đi ngay lúc này (giao thông trực tiếp), dùng với cron")
+    parser.add_argument("--min-gap", type=float, default=10.0,
+                        help="--live: bỏ qua tuyến đã lấy trong N phút gần nhất (mặc định 10)")
     parser.add_argument("--base-url", default=TOMTOM_BASE_URL, help=argparse.SUPPRESS)  # dùng cho test
     args = parser.parse_args()
 
     routes = load_routes(args.routes_file, args.routes)
+
+    if args.live:
+        if args.build_only:
+            out = build_trips(LIVE_RAW_FILE, all_known_routes(args.routes_file), LIVE_OUTPUT_FILE, live=True)
+            print(f"Đã dựng {len(out)} dòng -> {LIVE_OUTPUT_FILE}")
+            return
+        sys.exit(run_live(args, routes))
 
     if args.build_only:
         out = build_trips(RAW_FILE, all_known_routes(args.routes_file), OUTPUT_FILE)
