@@ -1,0 +1,5 @@
+﻿API,Thành công,Trung bình,p50,p95,Lớn nhất
+GET /health,50/50,3,3,5,5
+GET /traffic/summary,50/50,46,47,76,88
+POST /routes/compare (OSRM + ML),50/50,222,200,402,424
+GET /model/metrics,50/50,4,3,5,5

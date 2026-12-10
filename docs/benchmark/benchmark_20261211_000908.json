@@ -1,0 +1,48 @@
+{
+  "measured_at": "2026-12-11T00:09:08",
+  "base_url": "http://127.0.0.1:8000",
+  "health": {
+    "status": "ok",
+    "message": "Smart Logs Backend đang hoạt động bình thường"
+  },
+  "requests_per_api": 50,
+  "warmup_excluded": 3,
+  "results": {
+    "GET /health": {
+      "n": 50,
+      "ok": 50,
+      "errors": 0,
+      "mean_ms": 3.4,
+      "p50_ms": 3.4,
+      "p95_ms": 4.8,
+      "max_ms": 5.3
+    },
+    "GET /traffic/summary": {
+      "n": 50,
+      "ok": 50,
+      "errors": 0,
+      "mean_ms": 45.9,
+      "p50_ms": 46.6,
+      "p95_ms": 76.3,
+      "max_ms": 87.5
+    },
+    "POST /routes/compare (OSRM + ML)": {
+      "n": 50,
+      "ok": 50,
+      "errors": 0,
+      "mean_ms": 222.2,
+      "p50_ms": 199.6,
+      "p95_ms": 401.7,
+      "max_ms": 424.4
+    },
+    "GET /model/metrics": {
+      "n": 50,
+      "ok": 50,
+      "errors": 0,
+      "mean_ms": 3.5,
+      "p50_ms": 3.2,
+      "p95_ms": 5.1,
+      "max_ms": 5.3
+    }
+  }
+}
