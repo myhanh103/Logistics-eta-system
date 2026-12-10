@@ -23,6 +23,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { createStatusPoller, formatVNTime, parseGpsTime, stopState, trackingDisplay } from "../lib/liveTrackingStatus.mjs";
 
 const TRIP_STATUS = {
   PLANNED: "Chưa xuất phát",
@@ -38,11 +39,10 @@ const ETA_SOURCE = {
   FALLBACK_HAVERSINE: { label: "Ước lượng đường chim bay", variant: "warning" },
 };
 
-// Giá trị delay_risk từ backend (realtime_eta_service.py)
-const RISK = {
-  on_time: { label: "Đúng giờ", className: "text-success" },
-  at_risk: { label: "Có nguy cơ trễ", className: "text-warning" },
-  late: { label: "Trễ", className: "text-destructive" },
+const CONNECTION_LABEL = {
+  connecting: "Đang kết nối…", connected: "Đã kết nối",
+  offline: "Mất kết nối API", timeout: "API phản hồi chậm", error: "API báo lỗi",
+  empty: "Nhập mã chuyến đi",
 };
 
 // Phát lại: mỗi điểm GPS mô phỏng gửi cách nhau bao lâu (thời gian thật)
@@ -55,7 +55,15 @@ export default function LiveTrackingPage({ openTripId }) {
   const [replay, setReplay] = useState(null); // { done, total } khi đang phát lại
   const [replaySpeed, setReplaySpeed] = useState("Vừa");
   const stopReplay = useRef(false);
-  const [status, setStatus] = useState(null);
+  const [snapshot, setStatus] = useState(null);
+  const status = snapshot?.trip_id === tripId.trim() ? snapshot : null;
+  const [connection, setConnection] = useState("connecting");
+  const [pollError, setPollError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastPollAt, setLastPollAt] = useState(null);
+  const [now, setNow] = useState(Date.now);
+  const pollerRef = useRef(null);
+  const simulatedFixes = useRef(new Map());
   const [lat, setLat] = useState("10.7760");
   const [lng, setLng] = useState("106.7062");
   const [speed, setSpeed] = useState("28");
@@ -63,25 +71,60 @@ export default function LiveTrackingPage({ openTripId }) {
   const [busy, setBusy] = useState(false);
   const [lastAction, setLastAction] = useState("");
 
-  async function refresh() {
-    try {
-      const data = await getTripStatus(tripId);
-      setStatus(data);
-      setError("");
-      if (data.last_known_location) {
-        setLat(String(data.last_known_location.lat));
-        setLng(String(data.last_known_location.lng));
-      }
-    } catch (e) {
-      setError(e.message);
-    }
+  function refresh(afterWrite = false) {
+    const entry = pollerRef.current;
+    if (entry?.tripId !== tripId.trim()) return Promise.resolve();
+    return afterWrite ? entry.poller.refreshAfterWrite() : entry.poller.refresh();
   }
 
   useEffect(() => {
-    refresh();
-    const id = setInterval(refresh, 10000);
-    return () => clearInterval(id);
+    const id = tripId.trim();
+    setStatus(null);
+    setPollError("");
+    setError("");
+    setLastAction("");
+    setLastPollAt(null);
+    setRefreshing(false);
+    setConnection(id ? "connecting" : "empty");
+    if (!id) return;
+    let lastGpsKey;
+    const poller = createStatusPoller({
+      request: (signal) => getTripStatus(id, { signal }),
+      onStart: () => setRefreshing(true),
+      onSuccess: (data) => {
+        setStatus(data);
+        setPollError("");
+        setConnection("connected");
+        setLastPollAt(Date.now());
+        setNow(Date.now());
+        setRefreshing(false);
+        const key = JSON.stringify([data.last_timestamp, data.last_known_location]);
+        if (key !== lastGpsKey && data.last_known_location) {
+          setLat(String(data.last_known_location.lat));
+          setLng(String(data.last_known_location.lng));
+        }
+        lastGpsKey = key;
+      },
+      onError: (err, kind) => {
+        setConnection(kind);
+        setPollError(err.message || "Không thể lấy trạng thái chuyến.");
+        setRefreshing(false);
+      },
+    });
+    pollerRef.current = { tripId: id, poller };
+    // Debounce khi người dùng đang gõ mã chuyến.
+    const timer = setTimeout(() => poller.refresh(), 300);
+    return () => {
+      clearTimeout(timer);
+      poller.stop();
+      if (pollerRef.current?.poller === poller) pollerRef.current = null;
+    };
   }, [tripId]);
+
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, []);
 
   useEffect(() => {
     listTrips().then(setSavedTrips).catch(() => {});
@@ -93,12 +136,19 @@ export default function LiveTrackingPage({ openTripId }) {
   // Phát lại chuyến: đặt lại chuyến, lấy điểm dọc đường dự kiến và gửi lần lượt vào /gps/ingest.
   // Thời gian GPS là giờ mô phỏng: bắt đầu từ bây giờ, tăng theo quãng đường / tốc độ ở ô "Tốc độ".
   async function startReplay() {
+    if (busy || replay || !status) return;
+    setReplay({ done: 0, total: 0 });
+    simulatedFixes.current.delete(tripId.trim());
     setError("");
     setLastAction("");
     stopReplay.current = false;
     try {
-      await resetTrip(tripId);
-      const { points } = await getTripReplay(tripId);
+      await resetTrip(tripId.trim());
+      if (stopReplay.current) return;
+      const { points } = await getTripReplay(tripId.trim());
+      if (stopReplay.current) return;
+      await refresh(true);
+      if (stopReplay.current) return;
       if (!points.length) throw new Error("Chuyến chưa có đường dự kiến để phát lại.");
       const speedKmh = Math.max(Number(speed) || 25, 5);
       let simTime = Date.now();
@@ -106,17 +156,19 @@ export default function LiveTrackingPage({ openTripId }) {
       for (let i = 0; i < points.length && !stopReplay.current; i += 1) {
         const p = points[i];
         simTime += Math.max((p.distance_m / (speedKmh / 3.6)) * 1000, 1000);
+        const timestamp = new Date(simTime).toISOString();
         const data = await ingestGps({
-          trip_id: tripId,
+          trip_id: tripId.trim(),
           device_id: status?.vehicle_id || "TRUCK_01",
           lat: p.lat,
           lng: p.lng,
           speed_kmh: speedKmh,
-          timestamp: new Date(simTime).toISOString(),
+          timestamp,
         });
+        simulatedFixes.current.set(tripId.trim(), { timestamp, receivedAt: Date.now() });
         setLastAction(`[Mô phỏng] ${data.message}`);
         setReplay({ done: i + 1, total: points.length });
-        await refresh();
+        await refresh(true);
         await sleep(REPLAY_INTERVAL_MS[replaySpeed]);
       }
     } catch (e) {
@@ -128,22 +180,25 @@ export default function LiveTrackingPage({ openTripId }) {
 
   async function sendGps(e) {
     e.preventDefault();
+    if (busy || replay || !tripId.trim()) return;
     setBusy(true);
     setError("");
     try {
+      const timestamp = new Date(
+        Math.max(Date.now(), (parseGpsTime(status?.last_timestamp) || 0) + 1000)
+      ).toISOString();
       const data = await ingestGps({
-        trip_id: tripId,
+        trip_id: tripId.trim(),
         device_id: status?.vehicle_id || "TRUCK_01",
         lat: Number(lat),
         lng: Number(lng),
         speed_kmh: Number(speed),
         // Sau khi phát lại, giờ GPS cuối là giờ mô phỏng (có thể muộn hơn bây giờ)
-        timestamp: new Date(
-          Math.max(Date.now(), (Date.parse(status?.last_timestamp || "") || 0) + 1000)
-        ).toISOString(),
+        timestamp,
       });
-      setLastAction(data.message);
-      await refresh();
+      simulatedFixes.current.set(tripId.trim(), { timestamp, receivedAt: Date.now() });
+      setLastAction(`[Mô phỏng] ${data.message}`);
+      await refresh(true);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -151,7 +206,19 @@ export default function LiveTrackingPage({ openTripId }) {
     }
   }
 
-  const risk = (status?.delay_risk || "").toLowerCase();
+  const simulatedFix = simulatedFixes.current.get(tripId.trim());
+  const simulated = !!status?.last_timestamp && simulatedFix?.timestamp === status.last_timestamp;
+  const display = trackingDisplay(status, now, !!replay || simulated, simulated ? simulatedFix.receivedAt : null);
+  const gpsIsStale = ["stale", "simulated_stale"].includes(display.gpsState);
+  const staleSnapshot = connection !== "connected" || gpsIsStale || display.gpsState === "future";
+  const gpsLabel = {
+    missing: "Chưa nhận GPS", simulated: "GPS mô phỏng",
+    simulated_stale: `GPS mô phỏng cũ · ${display.simulatedAge} giây chưa cập nhật`,
+    future: "Giờ GPS đi trước hiện tại / mô phỏng",
+    fresh: `GPS mới · ${display.ageSeconds} giây trước`,
+    stale: `GPS cũ · ${display.ageSeconds} giây trước`,
+  }[display.gpsState];
+  const hasEstimate = !display.planned && display.validEta && (display.finished || Number.isFinite(display.gpsTime));
   const completed = status?.completed_stops || [];
   const remaining = status?.remaining_stops || [];
 
@@ -162,8 +229,8 @@ export default function LiveTrackingPage({ openTripId }) {
         title="Theo dõi chuyến giao"
         description="Theo dõi trạng thái chuyến, gửi GPS và cập nhật ETA."
         actions={
-          <Button variant="outline" onClick={refresh}>
-            <RefreshCw />
+          <Button variant="outline" onClick={() => refresh()} disabled={refreshing || !tripId.trim()}>
+            {refreshing ? <Loader2 className="animate-spin" /> : <RefreshCw />}
             Làm mới trạng thái
           </Button>
         }
@@ -178,7 +245,7 @@ export default function LiveTrackingPage({ openTripId }) {
               className="sm:w-56"
               value={tripId}
               list="saved-trips"
-              disabled={!!replay}
+              disabled={busy || !!replay}
               onChange={(e) => setTripId(e.target.value)}
               onFocus={() => listTrips().then(setSavedTrips).catch(() => {})}
               placeholder="TRIP_101"
@@ -191,18 +258,26 @@ export default function LiveTrackingPage({ openTripId }) {
               ))}
             </datalist>
           </div>
-          <span className="text-muted-foreground flex items-center gap-2 text-sm">
-            <span className="relative flex size-2">
-              <span className="bg-success absolute inline-flex size-full animate-ping rounded-full opacity-75" />
-              <span className="bg-success relative inline-flex size-2 rounded-full" />
+          <div className="text-muted-foreground flex min-w-0 flex-col gap-1 text-sm" role="status">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className={cn("size-2 shrink-0 rounded-full", connection === "connected" ? "bg-success" : connection === "connecting" ? "bg-muted-foreground" : "bg-destructive")} />
+              <span>{CONNECTION_LABEL[connection]}{refreshing && connection !== "connecting" ? " · Đang làm mới" : ""}</span>
             </span>
-            Tự cập nhật trạng thái mỗi 10 giây
-          </span>
+            <span>Tự làm mới sau mỗi 10 giây khi request trước kết thúc</span>
+            {lastPollAt != null && <span>Lấy trạng thái thành công: {formatVNTime(lastPollAt)}</span>}
+          </div>
         </CardContent>
       </Card>
 
-      <ErrorAlert title="Không lấy được trạng thái chuyến">{error}</ErrorAlert>
-
+      <ErrorAlert title="Không lấy được trạng thái chuyến">{pollError}</ErrorAlert>
+      <ErrorAlert title="Không thực hiện được thao tác GPS/chuyến">{error}</ErrorAlert>
+      {!status && connection === "connecting" && <p role="status" className="text-muted-foreground text-sm">Đang tải trạng thái chuyến…</p>}
+      {!status && connection === "empty" && <p className="text-muted-foreground text-sm">Nhập hoặc chọn mã chuyến để theo dõi.</p>}
+      {status && connection !== "connected" && (
+        <p role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
+          Đang hiển thị trạng thái cuối cùng đã lấy được. ETA, vị trí và cảnh báo có thể không còn chính xác. Hệ thống sẽ tự thử lại.
+        </p>
+      )}
       {status && (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -215,12 +290,13 @@ export default function LiveTrackingPage({ openTripId }) {
             />
             <StatCard
               label="ETA tới điểm tiếp theo"
-              value={`${status.updated_eta_min} phút`}
-              hint={
-                status.eta_to_last_stop_min != null
-                  ? `Tới điểm cuối: ${status.eta_to_last_stop_min} phút`
-                  : undefined
-              }
+              value={hasEstimate ? `${status.updated_eta_min} phút` : "Chưa có"}
+              hint={[
+                display.arrival != null ? `Dự kiến đến: ${formatVNTime(display.arrival)}` : null,
+                status.eta_to_last_stop_min != null ? `Tới điểm cuối: ${status.eta_to_last_stop_min} phút` : null,
+                display.arrival != null && staleSnapshot ? "Ước tính tại GPS cuối, không phải dự báo mới" : null,
+                display.arrival != null && ["simulated", "simulated_stale", "future"].includes(display.gpsState) ? "Theo đồng hồ GPS mô phỏng / thiết bị" : null,
+              ].filter(Boolean).join(" · ") || undefined}
               icon={Clock3}
             />
             <StatCard
@@ -235,26 +311,42 @@ export default function LiveTrackingPage({ openTripId }) {
             />
             <StatCard
               label="Rủi ro trễ"
-              value={RISK[risk]?.label || status.delay_risk}
+              value={display.planned ? "Chưa đánh giá" : display.finished ? "Đã hoàn thành" : display.risk?.label || "Chưa rõ"}
+              hint={!display.finished && !display.planned && staleSnapshot ? "Theo dữ liệu cuối cùng" : undefined}
               icon={AlertTriangle}
-              valueClassName={cn("text-lg", RISK[risk]?.className)}
+              valueClassName={cn("text-lg", !display.finished && !display.planned && display.risk?.className)}
             />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-            <Card>
+          {!display.finished && !display.planned && ["at_risk", "late"].includes(status.delay_risk) && (
+            <p role="alert" className={cn("rounded-lg border p-3 text-sm", display.risk?.className)}>
+              {status.delay_risk === "late" ? "Cảnh báo: chuyến giao dự kiến trễ hạn." : "Cảnh báo: chuyến giao có nguy cơ trễ."}
+              {staleSnapshot ? " (Theo dữ liệu cuối cùng.)" : ""}
+            </p>
+          )}
+          {!display.finished && gpsIsStale && (
+            <p role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">
+              GPS đã cũ hơn 60 giây. Vị trí và ETA đang hiển thị theo tín hiệu cuối cùng; cần GPS mới để cập nhật.
+            </p>
+          )}
+          <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle>Vị trí phương tiện</CardTitle>
                 <CardDescription className="flex flex-wrap items-center gap-2">
                   <span>
-                    Xe {status.vehicle_id} · Cập nhật: {status.last_timestamp || "Chưa có"}
+                    Xe {status.vehicle_id} · GPS cuối: {formatVNTime(display.gpsTime)}
                   </span>
+                  <Badge variant={display.gpsState === "fresh" ? "success" : display.gpsState === "missing" ? "outline" : "warning"}>
+                    {gpsLabel}
+                  </Badge>
                   {ETA_SOURCE[status.eta_source] && (
                     <Badge variant={ETA_SOURCE[status.eta_source].variant}>
                       <BrainCircuit />
                       ETA: {ETA_SOURCE[status.eta_source].label}
                     </Badge>
                   )}
+                  {!ETA_SOURCE[status.eta_source] && <Badge variant="outline">Nguồn ETA: Chưa có</Badge>}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -264,10 +356,12 @@ export default function LiveTrackingPage({ openTripId }) {
                   nextStopId={status.current_next_stop}
                   remainingGeometry={status.remaining_geometry}
                   plannedGeometry={status.planned_geometry}
+                  gpsIsStale={staleSnapshot && !display.finished}
+                  etaSource={status.eta_source}
                 />
                 <div className="text-muted-foreground mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
                   <span className="flex items-center gap-1.5">
-                    <span className="size-2.5 rounded-full bg-[#0f172a]" /> Xe
+                    <span className={cn("size-2.5 rounded-full", staleSnapshot && !display.finished ? "bg-[#b45309]" : "bg-[#0f172a]")} /> {staleSnapshot && !display.finished ? "Xe · vị trí cũ/chưa xác minh" : "Xe"}
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="size-2.5 rounded-full bg-[#ea580c]" /> Điểm tiếp theo
@@ -295,7 +389,7 @@ export default function LiveTrackingPage({ openTripId }) {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle>Tiến độ giao hàng</CardTitle>
                 <CardDescription>
@@ -307,7 +401,7 @@ export default function LiveTrackingPage({ openTripId }) {
                   <p className="text-muted-foreground flex items-center gap-1 text-xs">
                     <Navigation className="size-3.5" /> Điểm tiếp theo
                   </p>
-                  <p className="text-primary mt-1 text-lg font-semibold">{status.current_next_stop || "—"}</p>
+                  <p className="text-primary mt-1 text-lg font-semibold">{remaining.length ? status.current_next_stop || "—" : "Không còn điểm giao"}</p>
                 </div>
                 <div className="grid gap-2">
                   <p className="text-muted-foreground text-xs">Đã hoàn thành</p>
@@ -336,6 +430,18 @@ export default function LiveTrackingPage({ openTripId }) {
                       <span className="text-muted-foreground">Không còn điểm giao</span>
                     )}
                   </div>
+                </div>
+                <div className="grid gap-2">
+                  <p className="text-muted-foreground text-xs">Trạng thái từng điểm theo thứ tự giao</p>
+                  {(status.stops || []).map((stop, index) => {
+                    const state = stopState(stop, status.current_next_stop);
+                    return (
+                      <div key={stop.order_id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
+                        <span className="min-w-0 break-all">{index + 1}. {stop.order_id}</span>
+                        <Badge variant={state.variant}>{state.label}</Badge>
+                      </div>
+                    );
+                  })}
                 </div>
               </CardContent>
             </Card>
@@ -375,10 +481,10 @@ export default function LiveTrackingPage({ openTripId }) {
           {replay ? (
             <Button variant="destructive" onClick={() => (stopReplay.current = true)}>
               <Square />
-              Dừng ({replay.done}/{replay.total})
+              {replay.total ? `Dừng (${replay.done}/${replay.total})` : "Dừng chuẩn bị"}
             </Button>
           ) : (
-            <Button onClick={startReplay} disabled={busy || !status}>
+            <Button onClick={startReplay} disabled={busy || !status || connection !== "connected"} className="whitespace-normal h-auto min-h-9">
               <Play />
               Phát lại chuyến {tripId}
             </Button>
@@ -413,7 +519,7 @@ export default function LiveTrackingPage({ openTripId }) {
           </form>
         </CardContent>
         <CardFooter className="flex-col items-stretch gap-4 sm:flex-row sm:items-center">
-          <Button type="submit" form="gps-form" disabled={busy || !!replay}>
+          <Button type="submit" form="gps-form" disabled={busy || !!replay || !tripId.trim()}>
             {busy ? <Loader2 className="animate-spin" /> : <Send />}
             {busy ? "Đang gửi GPS…" : "Gửi GPS và tính lại ETA"}
           </Button>

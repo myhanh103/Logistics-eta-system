@@ -2,8 +2,8 @@ import { apiRequest } from "./api";
 export function ingestGps(payload) {
   return apiRequest("/gps/ingest", { method: "POST", body: JSON.stringify(payload) });
 }
-export function getTripStatus(tripId) {
-  return apiRequest(`/trips/${encodeURIComponent(tripId)}/status`);
+export function getTripStatus(tripId, options = {}) {
+  return apiRequest(`/trips/${encodeURIComponent(tripId)}/status`, options);
 }
 export function createTrip(payload) {
   return apiRequest("/trips", { method: "POST", body: JSON.stringify(payload) });
