@@ -68,6 +68,7 @@ from ml.inference.eta_features import FEATURES, build_feature_frame  # noqa: E40
 DEFAULT_DATA = [
     REPO_ROOT / "data" / "trips_history.csv",
     REPO_ROOT / "data" / "tomtom_trips.csv",      # có thì dùng (collect_tomtom.py)
+    REPO_ROOT / "data" / "tomtom_live.csv",       # có thì dùng (collect_tomtom.py --live)
     REPO_ROOT / "data" / "measured_trips.csv",    # có thì dùng (dữ liệu đo thật)
 ]
 DEFAULT_OUT = REPO_ROOT / "ml" / "models" / "route_eta_model.joblib"

@@ -25,3 +25,6 @@ backend/data/
 
 # OSRM: bản đồ và dữ liệu đã tiền xử lý (rất lớn)
 osrm/data/
+
+# Khóa của collect_tomtom.py --live (cron)
+data/raw/tomtom/.live.lock

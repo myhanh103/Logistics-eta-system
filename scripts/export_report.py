@@ -45,6 +45,7 @@ TEXT, TEXT_2, GRID = "#191919", "#666666", "#e6e6e6"
 SOURCE_LABEL = {
     "map_estimate": "Ước tính bản đồ",
     "map_api_forecast": "Dự báo TomTom",
+    "map_api_live": "TomTom trực tiếp",
     "measured": "Đo thật",
 }
 
