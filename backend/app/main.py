@@ -1,6 +1,9 @@
 
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 # API gốc của Người 5
 from app.api.v1.endpoints import router as api_v1_router
@@ -26,6 +29,17 @@ app = FastAPI(
     ),
     version="1.0.0"
 )
+
+# Log có thời gian và tên module; lỗi không lường trước được ghi kèm traceback ở cửa sổ backend
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("app")
+
+
+@app.exception_handler(Exception)
+async def unhandled_error(request: Request, exc: Exception):
+    """Lỗi chưa xử lý: ghi đầy đủ vào log, chỉ trả cho client câu báo chung (không lộ chi tiết nội bộ)."""
+    logger.exception("Lỗi chưa xử lý ở %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Lỗi hệ thống. Xem log backend để biết chi tiết."})
 
 
 # ==========================================

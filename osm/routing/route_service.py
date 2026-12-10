@@ -1,11 +1,16 @@
 
+import logging
+
 import requests
+
+from osm.routing.osrm_cache import osrm_get
 
 # Địa chỉ dịch vụ tìm đường OSRM
 from osm.routing.osrm_config import osrm_service_url
 
 # Đọc OSRM_BASE_URL (mặc định máy chủ demo công cộng), xem osm/routing/osrm_config.py
 OSRM_URL = osrm_service_url("route")
+logger = logging.getLogger(__name__)
 
 
 def get_route_from_osrm(lon1, lat1, lon2, lat2):
@@ -92,16 +97,14 @@ def get_route_with_error_handling(coordinates_list):
     }
 
     try:
-        response = requests.get(url, params=params, timeout=10)
-        
+        status_code, data = osrm_get(url, params=params, timeout=10)   # có cache, xem osrm_cache.py
+
         # Kiểm tra mã trạng thái HTTP
-        if response.status_code != 200:
+        if status_code != 200:
             return {
                 "success": False, 
-                "error": f"Lỗi HTTP từ OSRM Server: Mã trạng thái {response.status_code}"
+                "error": f"Lỗi HTTP từ OSRM Server: Mã trạng thái {status_code}"
             }
-            
-        data = response.json()
         
         if data.get("code") != "Ok":
             return {
@@ -125,8 +128,10 @@ def get_route_with_error_handling(coordinates_list):
         return {"success": False, "error": "Yêu cầu tới OSRM Server bị quá thời gian (Timeout)."}
     except requests.exceptions.ConnectionError:
         return {"success": False, "error": "Không thể kết nối đến OSRM Server. Kiểm tra lại mạng."}
-    except Exception as e:
-        return {"success": False, "error": f"Lỗi không xác định: {str(e)}"}
+    except (requests.RequestException, ValueError) as e:
+        # Lỗi HTTP khác hoặc OSRM trả JSON hỏng
+        logger.warning("OSRM lỗi: %s", e)
+        return {"success": False, "error": f"Lỗi khi gọi OSRM: {e.__class__.__name__}"}
 
 
 # 6. Chạy thử với tuyến Chợ Bến Thành → Landmark 81

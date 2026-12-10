@@ -22,6 +22,7 @@ from typing import Dict, List
 
 import requests
 
+from osm.routing.osrm_cache import osrm_get
 from osm.routing.osrm_config import osrm_service_url
 
 MAX_CANDIDATES = 3            # số tuyến tối đa trả về
@@ -56,10 +57,10 @@ def _osrm_route(points: List[tuple], alternatives: int = 0) -> List[dict]:
     params = {"overview": "full", "geometries": "geojson",
               "alternatives": str(alternatives) if alternatives else "false"}
     try:
-        resp = requests.get(f"{osrm_service_url('route')}/{coords}", params=params, timeout=REQUEST_TIMEOUT_S)
-        resp.raise_for_status()
-        data = resp.json()
+        status, data = osrm_get(f"{osrm_service_url('route')}/{coords}", params=params, timeout=REQUEST_TIMEOUT_S)
     except (requests.RequestException, ValueError):
+        return []
+    if status != 200 or not isinstance(data, dict):
         return []
     return data.get("routes", []) if data.get("code") == "Ok" else []
 

@@ -142,20 +142,24 @@ def list_trips():
 
 @router.delete("/trips/{trip_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Xóa chuyến")
 def delete_trip(trip_id: str):
-    if not trip_state_service.delete_trip(trip_id):
+    with trip_state_service.trip_lock(trip_id):
+        deleted = trip_state_service.delete_trip(trip_id)
+    if not deleted:
         raise HTTPException(status_code=404, detail=f"Không tìm thấy chuyến đi có ID: {trip_id}")
 
 
 @router.post("/trips/{trip_id}/reset", response_model=TripSummary, summary="Đưa chuyến về lúc xuất phát")
 def reset_trip(trip_id: str):
     _get_or_404(trip_id)
-    return _summary(trip_state_service.reset_trip(trip_id))
+    with trip_state_service.trip_lock(trip_id):
+        return _summary(trip_state_service.reset_trip(trip_id))
 
 
 @router.get("/trips/{trip_id}/replay", response_model=ReplayResponse,
             summary="Điểm GPS mô phỏng dọc đường dự kiến (phát lại chuyến)")
 def get_replay(trip_id: str, step_m: float = Query(200.0, ge=50, le=2000)):
-    trip = _ensure_planned_route(_get_or_404(trip_id))
+    with trip_state_service.trip_lock(trip_id):
+        trip = _ensure_planned_route(_get_or_404(trip_id))
     return ReplayResponse(
         trip_id=trip_id,
         source=trip.get("planned_source") or "OSRM",

@@ -70,6 +70,7 @@ class TripStateStore:
             Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.db_path = path
         self._lock = threading.Lock()
+        self._trip_locks: Dict[str, threading.Lock] = {}
         self._db = sqlite3.connect(path, check_same_thread=False)
         self._db.execute(
             "CREATE TABLE IF NOT EXISTS trips ("
@@ -84,6 +85,21 @@ class TripStateStore:
         }
         if SAMPLE_TRIP["trip_id"] not in self._trips:
             self.save(copy.deepcopy(SAMPLE_TRIP))
+
+    # ------------------------------------------------------------------
+    # Khóa theo chuyến
+    # ------------------------------------------------------------------
+    def trip_lock(self, trip_id: str) -> threading.Lock:
+        """
+        Khóa riêng của một chuyến. Endpoint giữ khóa từ lúc đọc đến lúc save() để hai
+        GPS (hoặc GPS và lệnh đặt lại) của cùng chuyến không xen vào nhau; các chuyến khác
+        vẫn chạy song song.
+        """
+        with self._lock:
+            lock = self._trip_locks.get(trip_id)
+            if lock is None:
+                lock = self._trip_locks[trip_id] = threading.Lock()
+            return lock
 
     # ------------------------------------------------------------------
     # Đọc / ghi
