@@ -8,22 +8,32 @@ const COLORS = {
   planned: "#71717a",
   next: "#ea580c",
   vehicle: "#0f172a",
+  vehicleStale: "#b45309",
   pending: "#71717a",
   done: "#15803d",
 };
 
 // Phóng bản đồ vừa xe + đường còn lại + các điểm giao
-function FitBounds({ points }) {
+function FitBounds({ points, location }) {
   const map = useMap();
   const key = JSON.stringify(points);
   useEffect(() => {
     if (points.length === 1) map.setView(points[0], 15);
     else if (points.length > 1) map.fitBounds(points, { padding: [40, 40], maxZoom: 16 });
   }, [map, key]);
+  // Không fit lại mỗi ping nếu xe vẫn nằm trong khung hiện tại.
+  // Nếu GPS đi lệch tuyến, mở rộng khung để xe vẫn nhìn thấy.
+  const lat = location?.lat;
+  const lng = location?.lng;
+  useEffect(() => {
+    if (Number.isFinite(lat) && Number.isFinite(lng) && !map.getBounds().contains([lat, lng])) {
+      map.fitBounds([...points, [lat, lng]], { padding: [40, 40], maxZoom: 16 });
+    }
+  }, [map, key, lat, lng]);
   return null;
 }
 
-export default function LiveVehicleMap({ location, stops = [], nextStopId, remainingGeometry, plannedGeometry }) {
+export default function LiveVehicleMap({ location, stops = [], nextStopId, remainingGeometry, plannedGeometry, gpsIsStale = false, etaSource }) {
   const center = location ? [location.lat, location.lng] : [10.776, 106.706];
   // GeoJSON [lng, lat] -> Leaflet [lat, lng]
   const remaining = (remainingGeometry?.coordinates || []).map(([lng, lat]) => [lat, lng]);
@@ -41,7 +51,7 @@ export default function LiveVehicleMap({ location, stops = [], nextStopId, remai
           attribution="&copy; OpenStreetMap contributors"
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <FitBounds points={points} />
+        <FitBounds points={points} location={location} />
 
         {planned.length > 1 && (
           <Polyline positions={planned} pathOptions={{ color: COLORS.planned, weight: 4, opacity: 0.6, dashArray: "6 8" }}>
@@ -51,7 +61,7 @@ export default function LiveVehicleMap({ location, stops = [], nextStopId, remai
 
         {remaining.length > 1 && (
           <Polyline positions={remaining} pathOptions={{ color: COLORS.route, weight: 5, opacity: 0.8 }}>
-            <Tooltip sticky>Đường còn lại (OSRM)</Tooltip>
+            <Tooltip sticky>{etaSource === "FALLBACK_HAVERSINE" ? "Đường còn lại (ước lượng)" : "Đường còn lại"}</Tooltip>
           </Polyline>
         )}
 
@@ -84,10 +94,10 @@ export default function LiveVehicleMap({ location, stops = [], nextStopId, remai
           <CircleMarker
             center={[location.lat, location.lng]}
             radius={9}
-            pathOptions={{ color: "#fff", weight: 3, fillColor: COLORS.vehicle, fillOpacity: 1 }}
+            pathOptions={{ color: "#fff", weight: 3, fillColor: gpsIsStale ? COLORS.vehicleStale : COLORS.vehicle, fillOpacity: 1 }}
           >
             <Tooltip direction="left" offset={[-10, 0]} permanent>
-              Xe
+              {gpsIsStale ? "Xe · vị trí cũ" : "Xe"}
             </Tooltip>
           </CircleMarker>
         )}
