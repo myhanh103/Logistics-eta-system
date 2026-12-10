@@ -1,17 +1,19 @@
 {
   "version": "route_eta_ratio_v1",
-  "trained_at": "2026-12-01T15:23:42+00:00",
+  "trained_at": "2026-12-10T16:57:37+00:00",
   "data_files": [
-    "data/trips_history.csv",
-    "data/tomtom_trips.csv"
+    "data\\trips_history.csv",
+    "data\\tomtom_trips.csv",
+    "data\\tomtom_live.csv"
   ],
-  "rows": 2757,
+  "rows": 3642,
   "rows_by_source": {
     "map_api_forecast": 2016,
+    "map_api_live": 885,
     "map_estimate": 741
   },
   "reference": {
-    "osrm": 2757
+    "osrm": 3642
   },
   "features": [
     "distance_km",
@@ -23,45 +25,62 @@
   ],
   "ratio_range": [
     0.921,
-    6.932
+    7.076
   ],
   "target": "actual_travel_time / ref_time_min (ETA = thời gian OSRM x hệ số)",
   "distance_source": {
-    "reported": 2757
+    "reported": 3642
   },
   "metrics": {
     "time_split": {
       "overall": {
         "baseline_route_mean": {
-          "mae_min": 6.6,
-          "within_10min_pct": 78.5,
-          "n": 149
+          "mae_min": 4.64,
+          "within_10min_pct": 87.4,
+          "n": 326
         },
         "rf_old_route_id": {
-          "mae_min": 0.95,
-          "within_10min_pct": 99.3,
-          "n": 149
+          "mae_min": 1.02,
+          "within_10min_pct": 99.7,
+          "n": 326
         },
         "rf_new_ratio": {
-          "mae_min": 1.35,
+          "mae_min": 1.14,
           "within_10min_pct": 100.0,
-          "n": 149
+          "n": 326
         }
       },
       "by_source": {
+        "map_api_live": {
+          "baseline_route_mean": {
+            "mae_min": 2.77,
+            "within_10min_pct": 94.9,
+            "n": 177
+          },
+          "rf_old_route_id": {
+            "mae_min": 1.05,
+            "within_10min_pct": 99.4,
+            "n": 177
+          },
+          "rf_new_ratio": {
+            "mae_min": 0.92,
+            "within_10min_pct": 100.0,
+            "n": 177
+          }
+        },
         "map_estimate": {
           "baseline_route_mean": {
-            "mae_min": 6.6,
+            "mae_min": 6.86,
             "within_10min_pct": 78.5,
             "n": 149
           },
           "rf_old_route_id": {
-            "mae_min": 0.95,
-            "within_10min_pct": 99.3,
+            "mae_min": 0.99,
+            "within_10min_pct": 100.0,
             "n": 149
           },
           "rf_new_ratio": {
-            "mae_min": 1.35,
+            "mae_min": 1.41,
             "within_10min_pct": 100.0,
             "n": 149
           }
@@ -71,7 +90,7 @@
         "sang_som": {
           "label": "Sáng sớm (6h)",
           "baseline_route_mean": {
-            "mae_min": 2.7,
+            "mae_min": 2.88,
             "within_10min_pct": 100.0,
             "n": 6
           },
@@ -81,7 +100,7 @@
             "n": 6
           },
           "rf_new_ratio": {
-            "mae_min": 1.22,
+            "mae_min": 1.17,
             "within_10min_pct": 100.0,
             "n": 6
           }
@@ -89,79 +108,79 @@
         "cao_diem_sang": {
           "label": "Cao điểm sáng (7-9h)",
           "baseline_route_mean": {
-            "mae_min": 4.38,
+            "mae_min": 2.46,
             "within_10min_pct": 100.0,
-            "n": 18
+            "n": 54
           },
           "rf_old_route_id": {
-            "mae_min": 0.52,
+            "mae_min": 0.43,
             "within_10min_pct": 100.0,
-            "n": 18
+            "n": 54
           },
           "rf_new_ratio": {
-            "mae_min": 0.87,
+            "mae_min": 0.47,
             "within_10min_pct": 100.0,
-            "n": 18
+            "n": 54
           }
         },
         "trua": {
           "label": "Trưa (10-14h)",
           "baseline_route_mean": {
-            "mae_min": 4.6,
-            "within_10min_pct": 97.4,
-            "n": 38
+            "mae_min": 3.25,
+            "within_10min_pct": 99.0,
+            "n": 98
           },
           "rf_old_route_id": {
-            "mae_min": 0.91,
+            "mae_min": 0.74,
             "within_10min_pct": 100.0,
-            "n": 38
+            "n": 98
           },
           "rf_new_ratio": {
-            "mae_min": 0.88,
+            "mae_min": 0.78,
             "within_10min_pct": 100.0,
-            "n": 38
+            "n": 98
           }
         },
         "cao_diem_chieu": {
           "label": "Cao điểm chiều (15-19h)",
           "baseline_route_mean": {
-            "mae_min": 10.31,
-            "within_10min_pct": 55.6,
-            "n": 45
+            "mae_min": 7.05,
+            "within_10min_pct": 72.4,
+            "n": 105
           },
           "rf_old_route_id": {
-            "mae_min": 1.3,
-            "within_10min_pct": 97.8,
-            "n": 45
+            "mae_min": 1.72,
+            "within_10min_pct": 99.0,
+            "n": 105
           },
           "rf_new_ratio": {
             "mae_min": 1.81,
             "within_10min_pct": 100.0,
-            "n": 45
+            "n": 105
           }
         },
         "toi": {
           "label": "Tối (20-23h)",
           "baseline_route_mean": {
-            "mae_min": 6.38,
-            "within_10min_pct": 69.4,
-            "n": 36
+            "mae_min": 4.91,
+            "within_10min_pct": 80.7,
+            "n": 57
           },
           "rf_old_route_id": {
-            "mae_min": 0.91,
+            "mae_min": 0.85,
             "within_10min_pct": 100.0,
-            "n": 36
+            "n": 57
           },
           "rf_new_ratio": {
-            "mae_min": 1.63,
+            "mae_min": 1.22,
             "within_10min_pct": 100.0,
-            "n": 36
+            "n": 57
           }
         },
         "dem": {
           "label": "Đêm (0-5h)",
           "baseline_route_mean": {
-            "mae_min": 3.38,
+            "mae_min": 3.64,
             "within_10min_pct": 100.0,
             "n": 6
           },
@@ -171,7 +190,7 @@
             "n": 6
           },
           "rf_new_ratio": {
-            "mae_min": 0.86,
+            "mae_min": 0.76,
             "within_10min_pct": 100.0,
             "n": 6
           }
@@ -181,53 +200,53 @@
     "leave_one_route_out": {
       "R1": {
         "baseline_route_mean": {
-          "mae_min": 2.85,
-          "within_10min_pct": 99.2,
-          "n": 247
+          "mae_min": 2.65,
+          "within_10min_pct": 99.6,
+          "n": 542
         },
         "rf_old_route_id": {
-          "mae_min": 4.02,
-          "within_10min_pct": 99.6,
-          "n": 247
+          "mae_min": 6.88,
+          "within_10min_pct": 87.8,
+          "n": 542
         },
         "rf_new_ratio": {
-          "mae_min": 7.09,
-          "within_10min_pct": 83.0,
-          "n": 247
+          "mae_min": 7.93,
+          "within_10min_pct": 80.4,
+          "n": 542
         }
       },
       "R2": {
         "baseline_route_mean": {
           "mae_min": 5.08,
-          "within_10min_pct": 95.5,
-          "n": 247
+          "within_10min_pct": 91.1,
+          "n": 542
         },
         "rf_old_route_id": {
-          "mae_min": 3.42,
-          "within_10min_pct": 93.9,
-          "n": 247
+          "mae_min": 3.15,
+          "within_10min_pct": 96.3,
+          "n": 542
         },
         "rf_new_ratio": {
-          "mae_min": 2.39,
-          "within_10min_pct": 99.6,
-          "n": 247
+          "mae_min": 3.25,
+          "within_10min_pct": 98.5,
+          "n": 542
         }
       },
       "R3": {
         "baseline_route_mean": {
-          "mae_min": 9.71,
-          "within_10min_pct": 76.1,
-          "n": 247
+          "mae_min": 6.9,
+          "within_10min_pct": 89.1,
+          "n": 542
         },
         "rf_old_route_id": {
-          "mae_min": 5.93,
-          "within_10min_pct": 82.6,
-          "n": 247
+          "mae_min": 4.99,
+          "within_10min_pct": 94.1,
+          "n": 542
         },
         "rf_new_ratio": {
-          "mae_min": 6.42,
-          "within_10min_pct": 85.0,
-          "n": 247
+          "mae_min": 6.58,
+          "within_10min_pct": 84.1,
+          "n": 542
         }
       }
     }
