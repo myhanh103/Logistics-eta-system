@@ -1,0 +1,5 @@
+line-length = 160
+extend-exclude = ["research", ".superpowers"]
+
+[lint]
+select = ["E9", "F", "W6", "B006", "T10"]

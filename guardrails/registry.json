@@ -1,0 +1,13 @@
+{
+  "rules": [
+    {"id": "G01", "statement": "Mã nguồn không chứa ghi chú hoặc docstring", "occurrences": 2, "enforcement": "hard", "check": "comments"},
+    {"id": "G02", "statement": "Mã của một tính năng nằm trọn trong thư mục của tính năng đó", "occurrences": 2, "enforcement": "hard", "check": "structure"},
+    {"id": "G03", "statement": "Tầng nền không phụ thuộc tính năng; tính năng không nạp lớp API của nhau", "occurrences": 2, "enforcement": "hard", "check": "layers"},
+    {"id": "G04", "statement": "Phụ thuộc giữa các tính năng phải được khai báo", "occurrences": 2, "enforcement": "hard", "check": "dependencies"},
+    {"id": "G05", "statement": "Tài liệu mô tả nghiệp vụ và quy trình, không nêu công cụ sinh nội dung, nhãn phiên bản hay lịch sử lưu mã", "occurrences": 2, "enforcement": "hard", "check": "documents"},
+    {"id": "G06", "statement": "Không giữ mã không còn được sử dụng", "occurrences": 2, "enforcement": "hard", "check": "external:ruff,vulture,eslint"},
+    {"id": "G07", "statement": "Thay đổi hành vi phải có kiểm thử thất bại trước khi viết mã", "occurrences": 1, "enforcement": "soft", "check": null},
+    {"id": "G08", "statement": "Không đưa số liệu minh họa vào giao diện như số liệu thật", "occurrences": 1, "enforcement": "soft", "check": null},
+    {"id": "G09", "statement": "Không thay đổi hoặc xóa dữ liệu gốc trong data và gps_data", "occurrences": 1, "enforcement": "soft", "check": null}
+  ]
+}

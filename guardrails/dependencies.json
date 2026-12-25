@@ -1,0 +1,101 @@
+{
+  "backend": {
+    "accounts": [
+      "audit_log",
+      "delivery_routes",
+      "dispatch"
+    ],
+    "analytics": [
+      "delivery_routes",
+      "notifications",
+      "tracking"
+    ],
+    "delivery_routes": [
+      "audit_log",
+      "dispatch",
+      "fleet",
+      "notifications",
+      "orders",
+      "tracking"
+    ],
+    "dispatch": [
+      "audit_log",
+      "delivery_routes",
+      "fleet",
+      "notifications",
+      "orders",
+      "places",
+      "tracking"
+    ],
+    "fleet": [
+      "audit_log",
+      "dispatch",
+      "notifications",
+      "places"
+    ],
+    "incidents": [
+      "audit_log",
+      "delivery_routes",
+      "dispatch",
+      "notifications"
+    ],
+    "orders": [
+      "audit_log",
+      "delivery_routes",
+      "dispatch",
+      "notifications",
+      "places",
+      "tracking"
+    ],
+    "public_site": [
+      "notifications",
+      "tracking"
+    ],
+    "simulation": [
+      "audit_log",
+      "delivery_routes",
+      "notifications",
+      "orders",
+      "tracking"
+    ],
+    "tracking": [
+      "analytics",
+      "delivery_routes",
+      "notifications",
+      "orders",
+      "routing"
+    ]
+  },
+  "frontend": {
+    "accounts": [
+      "landing"
+    ],
+    "dispatch": [
+      "accounts",
+      "fleet",
+      "places"
+    ],
+    "fleet": [
+      "accounts",
+      "places"
+    ],
+    "home": [
+      "analytics",
+      "fleet",
+      "tracking",
+      "traffic"
+    ],
+    "portal": [
+      "accounts"
+    ],
+    "routing": [
+      "dispatch",
+      "places",
+      "tracking"
+    ],
+    "tracking": [
+      "fleet",
+      "places"
+    ]
+  }
+}

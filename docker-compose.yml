@@ -1,0 +1,19 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - EXT_SECRET=${EXT_SECRET:-}
+      - EXT_ADMIN_USER=${EXT_ADMIN_USER:-}
+      - EXT_ADMIN_PASSWORD=${EXT_ADMIN_PASSWORD:-}
+      - EXT_DB_PATH=/app/backend/data/logistics_ext.db
+      - TRIP_DB_PATH=/app/backend/data/trips.db
+    volumes:
+      - ext-db:/app/backend/data
+    restart: unless-stopped
+
+volumes:
+  ext-db:

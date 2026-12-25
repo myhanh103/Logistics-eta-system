@@ -1,0 +1,18 @@
+services:
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend
+    command: osrm-routed --algorithm mld --max-table-size 1000 /data/vietnam-latest.osrm
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+  osrm-motorbike:
+    image: ghcr.io/project-osrm/osrm-backend
+    profiles: ["motorbike"]
+    command: osrm-routed --algorithm mld --max-table-size 1000 /data/vietnam-motorbike.osrm
+    ports:
+      - "5001:5000"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

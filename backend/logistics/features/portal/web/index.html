@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng nhập · Logistics ETA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0"/><circle cx="12" cy="8" r="2"/><path d="M8.714 14h-3.71a1 1 0 0 0-.948.683l-2.004 6A1 1 0 0 0 3 22h18a1 1 0 0 0 .948-1.316l-2-6a1 1 0 0 0-.949-.684h-3.712"/></svg></span><div><strong>Logistics ETA</strong><small>ETA và cảnh báo trễ hạn · TP.HCM</small></div></div>
+</header>
+
+<main>
+  <section id="auth" class="card narrow">
+    <h2>Đăng nhập</h2>
+    <div class="grid">
+      <div class="field"><label for="l-user">Tên đăng nhập</label><input id="l-user" autocomplete="username"></div>
+      <div class="field"><label for="l-pass">Mật khẩu</label><input id="l-pass" type="password" autocomplete="current-password"></div>
+    </div>
+    <div class="actions"><button id="b-login">Đăng nhập</button><button class="ghost" id="b-reg-toggle" aria-expanded="false">Khách hàng đăng ký mới</button></div>
+    <div id="reg" class="hidden">
+      <h2 class="mt">Đăng ký khách hàng</h2>
+      <div class="grid">
+        <div class="field"><label for="r-user">Tên đăng nhập (3-32 ký tự thường)</label><input id="r-user"></div>
+        <div class="field"><label for="r-pass">Mật khẩu (từ 8 ký tự)</label><input id="r-pass" type="password" autocomplete="new-password"></div>
+        <div class="field"><label for="r-name">Họ tên</label><input id="r-name"></div>
+        <div class="field"><label for="r-phone">Số điện thoại</label><input id="r-phone"></div>
+      </div>
+      <div class="actions"><button id="b-register">Tạo tài khoản</button></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlg-form">
+    <h3 id="dlg-title"></h3>
+    <div class="field"><label for="dlg-input" id="dlg-label"></label><textarea id="dlg-input" rows="3" maxlength="255"></textarea></div>
+    <div class="actions"><button value="ok" id="dlg-ok">Xác nhận</button><button value="cancel" class="ghost" formnovalidate>Đóng</button></div>
+  </form>
+</dialog>
+<div id="msg" role="status" aria-live="polite"></div>
+<script src="common.js"></script>
+<script src="login.js"></script>
+</body>
+</html>
