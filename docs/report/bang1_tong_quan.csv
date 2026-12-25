@@ -1,4 +1,0 @@
-﻿Chỉ số,Baseline (TB theo tuyến),RF cũ (theo route_id),RF mới (đang dùng)
-MAE (phút),"4,64","1,02","1,14"
-Sai ≤ 10 phút (%),"87,4","99,7","100,0"
-Số chuyến test,326,326,326

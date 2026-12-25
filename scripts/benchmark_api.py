@@ -1,19 +1,3 @@
-"""
-Đo thời gian phản hồi của backend (mục 9 của đề tài: "thời gian phản hồi API").
-
-Chạy backend trước (cd backend && uvicorn app.main:app), rồi từ thư mục gốc repo:
-
-    python scripts/benchmark_api.py                 # 50 lần mỗi API
-    python scripts/benchmark_api.py -n 100 --base-url http://127.0.0.1:8000
-
-Kết quả in ra bảng (ms) và lưu vào docs/benchmark/benchmark_<thời gian>.json + .csv.
-
-Lưu ý khi báo cáo:
-  - /routes/compare gọi OSRM, nên thời gian phụ thuộc máy chủ OSRM đang dùng
-    (máy chủ công cộng hay OSRM riêng). Ghi rõ OSRM nào trong báo cáo.
-  - 3 request đầu mỗi API để "làm nóng" (nạp model, mở kết nối) và không tính.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -30,11 +14,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = REPO_ROOT / "docs" / "benchmark"
 WARMUP = 3
 
-# Các cặp điểm thử (đi qua lần lượt để không đo mãi một request)
 OD_PAIRS = [
-    ((10.773233, 106.697935), (10.79482, 106.72195)),   # Chợ Bến Thành -> Landmark 81
-    ((10.7691, 106.7064), (10.7975, 106.7215)),         # tuyến R1
-    ((10.7769, 106.7009), (10.8021, 106.6438)),         # Q1 -> Tân Bình
+    ((10.773233, 106.697935), (10.79482, 106.72195)),
+    ((10.7691, 106.7064), (10.7975, 106.7215)),
+    ((10.7769, 106.7009), (10.8021, 106.6438)),
 ]
 DEPARTURES = ["2026-12-01T08:00:00", "2026-12-01T12:00:00", "2026-12-01T17:30:00"]
 
@@ -106,7 +89,7 @@ def main() -> None:
         health = requests.get(f"{base}/health", timeout=5).json()
     except requests.RequestException as exc:
         raise SystemExit(f"[LỖI] Không kết nối được backend {base}: {exc}\n"
-                         f"Hãy chạy: cd backend && uvicorn app.main:app")
+                         f"Hãy chạy: cd backend && uvicorn logistics.main:app")
 
     results = {}
     with requests.Session() as session:

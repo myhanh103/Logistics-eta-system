@@ -40,7 +40,7 @@ mỗi chuyến một dòng:
 
 ```bash
 python data/scripts/build_measured_trips.py      # -> data/measured_trips.csv
-python ml/training/train_route_eta_model.py      # tự dùng file trên, in MAE nguồn "measured"
+python eta_model/training/train_route_eta_model.py      # tự dùng file trên, in MAE nguồn "measured"
 ```
 
 Trang "Đánh giá mô hình" trên website sẽ hiện thêm dòng **Đo thật (measured)**.

@@ -1,25 +1,3 @@
-"""
-Gom dữ liệu chuyến đi ĐO THẬT thành data/measured_trips.csv (label_type = "measured").
-
-Hai nguồn đầu vào (dùng một hoặc cả hai):
-
-1. Ghi tay: data/measured/manual_trips.csv
-   Sao chép từ data/measured/manual_trips_template.csv, mỗi chuyến một dòng:
-   giờ xuất phát, giờ đến, điểm đi, điểm đến, phương tiện, cách đo...
-
-2. File GPS: data/measured/gps_logs/*.gpx hoặc *.csv
-   Xuất từ app ghi GPS trên điện thoại (GPS Logger, Geo Tracker, Strava...). Mỗi file
-   là MỘT chuyến. CSV cần các cột thời gian + vĩ độ + kinh độ (tên cột như
-   time/timestamp, lat/latitude, lon/lng/longitude).
-   Script bỏ phần đứng yên ở đầu và cuối chuyến (trong bán kính 40 m), tính quãng
-   đường theo vết GPS và gán tuyến R1-R3 / ODxx nếu điểm đầu-cuối nằm gần (<= 400 m).
-
-    python data/scripts/build_measured_trips.py
-
-Sau đó train lại: python ml/training/train_route_eta_model.py
-(script train tự dùng data/measured_trips.csv và báo MAE riêng cho dữ liệu đo thật).
-"""
-
 from __future__ import annotations
 
 import math
@@ -48,9 +26,6 @@ def haversine_m(lat1, lon1, lat2, lon2) -> float:
     return 2 * 6371000 * math.asin(math.sqrt(h))
 
 
-# ---------------------------------------------------------------------------
-# Tuyến đã biết (để gán route_id)
-# ---------------------------------------------------------------------------
 def known_routes() -> pd.DataFrame:
     cols = ["route_id", "origin_lat", "origin_lon", "dest_lat", "dest_lon"]
     frames = []
@@ -72,9 +47,6 @@ def match_route(routes: pd.DataFrame, olat, olon, dlat, dlon) -> str | None:
     return best
 
 
-# ---------------------------------------------------------------------------
-# Đọc file GPS
-# ---------------------------------------------------------------------------
 def read_gpx(path: Path) -> pd.DataFrame:
     root = ET.parse(path).getroot()
     rows = []
@@ -104,7 +76,6 @@ def read_gps_csv(path: Path) -> pd.DataFrame:
 
 
 def to_vietnam_time(series: pd.Series) -> pd.Series:
-    """Giờ có múi giờ (vd. ...Z trong GPX) -> giờ Việt Nam; giờ không múi giờ giữ nguyên."""
     parsed = pd.to_datetime(series, errors="coerce", utc=False, format="mixed")
     if getattr(parsed.dt, "tz", None) is not None:
         return parsed.dt.tz_convert("Asia/Ho_Chi_Minh").dt.tz_localize(None)
@@ -119,7 +90,6 @@ def trip_from_track(path: Path, routes: pd.DataFrame) -> dict | None:
         print(f"   ! {path.name}: quá ít điểm GPS, bỏ qua")
         return None
 
-    # Bỏ phần đứng yên ở đầu/cuối (đang chờ, chưa đi / đã tới nơi)
     lat0, lon0 = track.loc[0, ["lat", "lon"]]
     lat1, lon1 = track.loc[len(track) - 1, ["lat", "lon"]]
     start = next((i for i, r in track.iterrows()
@@ -155,18 +125,15 @@ def trip_from_track(path: Path, routes: pd.DataFrame) -> dict | None:
     }
 
 
-# ---------------------------------------------------------------------------
-# Đọc file ghi tay
-# ---------------------------------------------------------------------------
 def trips_from_manual(routes: pd.DataFrame) -> list[dict]:
     df = pd.read_csv(MANUAL_FILE, encoding="utf-8-sig", dtype=str).fillna("")
     trips = []
     for i, r in df.iterrows():
-        line = i + 2  # dòng trong file (tính cả tiêu đề)
+        line = i + 2
         try:
             dep = pd.to_datetime(f"{r['date']} {r['departure_time']}")
             arr = pd.to_datetime(f"{r['date']} {r['arrival_time']}")
-            if arr < dep:  # qua nửa đêm
+            if arr < dep:
                 arr += pd.Timedelta(days=1)
             olat, olon = float(r["origin_lat"]), float(r["origin_lon"])
             dlat, dlon = float(r["dest_lat"]), float(r["dest_lon"])
@@ -178,7 +145,7 @@ def trips_from_manual(routes: pd.DataFrame) -> list[dict]:
             print(f"   ! manual_trips.csv dòng {line}: thời gian {minutes:.0f} phút bất thường, bỏ qua")
             continue
         distance = float(r["distance_km"]) if r.get("distance_km") else round(
-            haversine_m(olat, olon, dlat, dlon) / 1000 * 1.35, 2)  # ước lượng nếu không ghi
+            haversine_m(olat, olon, dlat, dlon) / 1000 * 1.35, 2)
         trips.append({
             "trip_id": r.get("trip_id") or f"MAN_{line:03d}",
             "route_id": r.get("route_id") or match_route(routes, olat, olon, dlat, dlon) or f"MAN_{line:03d}",

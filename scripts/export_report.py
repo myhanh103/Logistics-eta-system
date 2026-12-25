@@ -1,24 +1,3 @@
-"""
-Xuất bảng và biểu đồ cho báo cáo từ kết quả đánh giá model.
-
-Đầu vào:
-  ml/models/route_eta_model.metrics.json   (tạo bởi ml/training/train_route_eta_model.py)
-  docs/benchmark/benchmark_*.json          (tạo bởi scripts/benchmark_api.py, nếu có)
-
-Đầu ra: docs/report/
-  bang_so_sanh.md          tất cả bảng dạng Markdown (dán vào Word/Google Docs)
-  *.csv                    từng bảng dạng CSV (mở bằng Excel)
-  hinh1_mae.png            MAE của Baseline / RF cũ / RF mới so với mục tiêu
-  hinh2_sai_duoi_10.png    tỷ lệ dự báo sai <= 10 phút so với mục tiêu
-  hinh3_khung_gio.png      MAE theo khung giờ
-  hinh4_tuyen_chua_thay.png  MAE khi gặp tuyến chưa từng thấy
-  hinh5_phan_hoi_api.png   thời gian phản hồi API (nếu đã đo)
-
-Cách dùng (từ thư mục gốc repo):
-  pip install -r scripts/requirements-report.txt
-  python scripts/export_report.py
-"""
-
 from __future__ import annotations
 
 import csv
@@ -27,19 +6,18 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-METRICS_FILE = REPO_ROOT / "ml" / "models" / "route_eta_model.metrics.json"
+METRICS_FILE = REPO_ROOT / "eta_model" / "models" / "route_eta_model.metrics.json"
 BENCHMARK_DIR = REPO_ROOT / "docs" / "benchmark"
-OUT_DIR = REPO_ROOT / "docs" / "report"
+OUT_DIR = REPO_ROOT / "docs" / "ket-qua"
 
-TARGET_MAE = 10      # mục tiêu đề tài: MAE <= 10 phút
-TARGET_WITHIN = 70   # >= 70% dự báo sai <= 10 phút
+TARGET_MAE = 10
+TARGET_WITHIN = 70
 
 MODELS = [
     ("baseline_route_mean", "Baseline (TB theo tuyến)"),
     ("rf_old_route_id", "RF cũ (theo route_id)"),
     ("rf_new_ratio", "RF mới (đang dùng)"),
 ]
-# Bảng màu phân loại cố định (đã kiểm tra tách màu cho người mù màu); thứ tự không đổi
 COLORS = ["#257de0", "#f47230", "#00b894"]
 TEXT, TEXT_2, GRID = "#191919", "#666666", "#e6e6e6"
 SOURCE_LABEL = {
@@ -51,15 +29,11 @@ SOURCE_LABEL = {
 
 
 def vn(value, digits=2) -> str:
-    """Số kiểu Việt Nam: dấu phẩy thập phân."""
     if value is None:
         return "-"
     return f"{value:.{digits}f}".replace(".", ",")
 
 
-# ---------------------------------------------------------------------------
-# Bảng
-# ---------------------------------------------------------------------------
 def model_rows(groups: list[tuple[str, dict]], field: str = "mae_min", digits=2) -> list[list[str]]:
     rows = []
     for name, res in groups:
@@ -82,9 +56,6 @@ def write_table(md: list[str], csv_name: str, title: str, header: list[str], row
         writer.writerows(rows)
 
 
-# ---------------------------------------------------------------------------
-# Biểu đồ
-# ---------------------------------------------------------------------------
 def setup_matplotlib():
     try:
         import matplotlib
@@ -95,7 +66,7 @@ def setup_matplotlib():
     import matplotlib.pyplot as plt
 
     plt.rcParams.update({
-        "font.family": "DejaVu Sans",   # có đủ dấu tiếng Việt
+        "font.family": "DejaVu Sans",
         "font.size": 10,
         "axes.edgecolor": GRID, "axes.labelcolor": TEXT_2, "axes.titlecolor": TEXT,
         "axes.titlesize": 12, "axes.titleweight": "bold", "axes.titlelocation": "left",
@@ -138,7 +109,6 @@ def grouped_by_model(plt, groups: list[tuple[str, dict]], title: str, filename: 
         vals = [res.get(key, {}).get("mae_min") or 0 for _, res in groups]
         bars = ax.bar(x + (i - 1) * width, vals, width - 0.03, label=label, color=color,
                       edgecolor="white", linewidth=1)
-        # Ghi số trên cột RF mới (model đang dùng); các cột khác đọc theo trục / bảng CSV
         if key == "rf_new_ratio":
             for bar, value in zip(bars, vals):
                 ax.annotate(vn(value, 1), (bar.get_x() + bar.get_width() / 2, value), xytext=(0, 3),
@@ -180,7 +150,6 @@ def benchmark_chart(plt, results: dict, filename: str):
     plt.close(fig)
 
 
-# ---------------------------------------------------------------------------
 def main() -> None:
     if not METRICS_FILE.exists():
         sys.exit(f"[LỖI] Chưa có {METRICS_FILE.relative_to(REPO_ROOT)}. "

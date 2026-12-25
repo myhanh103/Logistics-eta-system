@@ -1,47 +1,3 @@
-"""
-Thu thập thời gian di chuyển dự báo (có tính kẹt xe lịch sử) từ TomTom Routing API
-cho các tuyến R1-R3, rồi xuất ra CSV cùng định dạng với data/trips_history.csv.
-
-Ý tưởng: TomTom cho phép đặt `departAt` ở tương lai và dự báo thời gian đi dựa trên
-dữ liệu giao thông lịch sử của họ. Vì vậy chỉ cần quét 1 tuần x mỗi 15 phút là có đủ
-mọi khung giờ, không phải chờ thu theo thời gian thực.
-
-LƯU Ý KHI DÙNG KẾT QUẢ:
-  - Đây là DỰ BÁO của TomTom, không phải thời gian đo thật. Mọi dòng được gắn
-    label_type = "map_api_forecast", data_source = "tomtom_api".
-  - Dự báo lịch sử gần như cố định theo (thứ, giờ) nên quét nhiều tuần không thêm
-    thông tin; 1 tuần với bước 15 phút là đủ.
-  - Kiểm tra điều khoản sử dụng của TomTom trước khi dùng dữ liệu cho đồ án.
-
-Cách dùng (chạy từ thư mục gốc repo):
-  # 1. Xem trước sẽ gọi bao nhiêu request, không tốn quota
-  python data/scripts/collect_tomtom.py --dry-run
-
-  # 2. Thử 5 request để kiểm tra key và độ phủ dữ liệu ở TP.HCM
-  set TOMTOM_API_KEY=xxxxx          (Windows CMD)
-  $env:TOMTOM_API_KEY="xxxxx"       (PowerShell)
-  export TOMTOM_API_KEY=xxxxx       (macOS/Linux)
-  python data/scripts/collect_tomtom.py --limit 5
-
-  # 3. Chạy đủ (mặc định 3 tuyến x 7 ngày x 96 mốc = 2.016 request, ~10 phút)
-  python data/scripts/collect_tomtom.py
-
-  Bị ngắt giữa chừng (mất mạng, hết quota ngày)? Chạy lại đúng lệnh cũ: script tự bỏ qua
-  các mốc đã lấy được (dữ liệu thô lưu ở data/raw/tomtom/tomtom_raw.csv).
-
-Kết quả: data/tomtom_trips.csv  (dùng với ml/training/train_pipeline.py --data ...)
-
-CHẾ ĐỘ TRỰC TIẾP (--live): mỗi lần chạy hỏi TomTom thời gian đi NGAY LÚC NÀY cho mọi
-tuyến, tức là tính cả giao thông đang diễn ra (kẹt xe, sự cố), không phải dự báo lịch sử.
-Chạy định kỳ bằng cron (VPS) hoặc Task Scheduler, xem docs/thu-thap-tomtom-truc-tiep.md:
-  python data/scripts/collect_tomtom.py --live
-  - Bỏ qua tuyến đã có dữ liệu trong --min-gap phút gần nhất (mặc định 10), nên cron chạy
-    trùng hay chạy lại cũng không sinh dòng lặp.
-  - Kết quả: data/tomtom_live.csv, label_type = "map_api_live", data_source = "tomtom_live".
-    Dữ liệu thô: data/raw/tomtom/tomtom_live_raw.csv.
-  - Lỗi key / hết quota: thoát với mã 1 (xem log), dữ liệu đã có không bị ảnh hưởng.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -65,7 +21,7 @@ LIVE_LOCK_FILE = REPO_ROOT / "data" / "raw" / "tomtom" / ".live.lock"
 
 TOMTOM_BASE_URL = "https://api.tomtom.com"
 VN_TZ = timezone(timedelta(hours=7))
-FREE_DAILY_QUOTA = 2500  # request non-tile miễn phí mỗi ngày của gói Freemium
+FREE_DAILY_QUOTA = 2500
 
 RAW_COLUMNS = [
     "route_id", "depart_at", "status", "http_code", "error",
@@ -75,11 +31,7 @@ RAW_COLUMNS = [
 ]
 
 
-# ---------------------------------------------------------------------------
-# Lịch quét
-# ---------------------------------------------------------------------------
 def next_monday(today: date) -> date:
-    """Thứ Hai gần nhất, cách hôm nay ít nhất 1 ngày (departAt phải ở tương lai)."""
     days_ahead = (7 - today.weekday()) % 7 or 7
     return today + timedelta(days=days_ahead)
 
@@ -96,7 +48,6 @@ def build_schedule(start: date, days: int, step_min: int, hours: list[int]) -> l
 
 
 def parse_hours(spec: str) -> list[int]:
-    """'0-23' hoặc '0,6-23' -> danh sách giờ."""
     hours: set[int] = set()
     for part in spec.split(","):
         part = part.strip()
@@ -111,12 +62,7 @@ def parse_hours(spec: str) -> list[int]:
     return sorted(hours)
 
 
-# ---------------------------------------------------------------------------
-# Tuyến
-# ---------------------------------------------------------------------------
 def all_known_routes(extra_file: Path) -> pd.DataFrame:
-    """Tuyến R1-R3 + các cặp điểm trong file đang quét: dùng để dựng tomtom_trips.csv,
-    để dữ liệu thô của các lần quét trước (file tuyến khác) không bị mất tọa độ."""
     files = [DEFAULT_ROUTES_FILE]
     if extra_file.resolve() != DEFAULT_ROUTES_FILE.resolve():
         files.append(extra_file)
@@ -141,16 +87,12 @@ def load_routes(path: Path, only: list[str] | None) -> pd.DataFrame:
     return routes
 
 
-# ---------------------------------------------------------------------------
-# Gọi API
-# ---------------------------------------------------------------------------
 class QuotaOrKeyError(RuntimeError):
     pass
 
 
 def fetch_route(session: requests.Session, base_url: str, key: str, route, depart_at: datetime | None,
                 travel_mode: str, max_retries: int = 5) -> dict:
-    """depart_at = None: xuất phát ngay lúc này (giao thông trực tiếp)."""
     locations = f"{route.origin_lat},{route.origin_lon}:{route.dest_lat},{route.dest_lon}"
     url = f"{base_url}/routing/1/calculateRoute/{locations}/json"
     params = {
@@ -164,7 +106,6 @@ def fetch_route(session: requests.Session, base_url: str, key: str, route, depar
     }
     row = {"route_id": route.route_id, "depart_at": params["departAt"], "travel_mode": travel_mode}
     if depart_at is None:
-        # Ghi giờ thật lúc gọi (giờ VN) để dựng giờ xuất phát cho chuyến
         row["depart_at"] = datetime.now(VN_TZ).isoformat(timespec="seconds")
 
     for attempt in range(max_retries):
@@ -201,7 +142,6 @@ def fetch_route(session: requests.Session, base_url: str, key: str, route, depar
                 f"HTTP {resp.status_code}: API key sai, chưa bật Routing API, hoặc đã hết quota hôm nay. "
                 f"Chi tiết: {resp.text[:200]}")
 
-        # 400/404...: lỗi của riêng request này (vd. không tìm được tuyến) -> ghi lại, đi tiếp
         row.update({"status": "error", "http_code": resp.status_code, "error": resp.text[:300]})
         return row
 
@@ -217,11 +157,7 @@ def load_done(raw_file: Path) -> set[tuple[str, str]]:
     return set(zip(ok["route_id"], ok["depart_at"]))
 
 
-# ---------------------------------------------------------------------------
-# Chuyển dữ liệu thô -> định dạng trips_history
-# ---------------------------------------------------------------------------
 def time_slot(hour: int) -> str:
-    # Cùng cách chia với data/trips_history.csv
     if hour <= 5:
         return "dem"
     if hour == 6:
@@ -242,7 +178,7 @@ def build_trips(raw_file: Path, routes: pd.DataFrame, output_file: Path, live: b
         print("[!] Chưa có dòng dữ liệu hợp lệ nào để xuất.")
         return raw
 
-    dep = pd.to_datetime(raw["depart_at"].str[:19])  # giờ địa phương VN, bỏ phần +07:00
+    dep = pd.to_datetime(raw["depart_at"].str[:19])
     out = pd.DataFrame({
         "trip_id": ("TL_" if live else "TT_") + raw["route_id"] + "_" + dep.dt.strftime("%Y%m%d_%H%M"),
         "route_id": raw["route_id"].values,
@@ -279,11 +215,7 @@ def build_trips(raw_file: Path, routes: pd.DataFrame, output_file: Path, live: b
     return out
 
 
-# ---------------------------------------------------------------------------
-# Chế độ trực tiếp (--live)
-# ---------------------------------------------------------------------------
 def _hold_lock(lock_file: Path):
-    """Khóa để hai lần cron không chạy chồng nhau (chỉ Linux/macOS; Windows bỏ qua)."""
     try:
         import fcntl
     except ImportError:
@@ -299,7 +231,6 @@ def _hold_lock(lock_file: Path):
 
 
 def recent_live_routes(raw_file: Path, now: datetime, min_gap_min: float) -> set[str]:
-    """Tuyến đã có dữ liệu trực tiếp hợp lệ trong min_gap_min phút gần nhất."""
     if not raw_file.exists() or min_gap_min <= 0:
         return set()
     raw = pd.read_csv(raw_file, dtype=str)
@@ -362,7 +293,6 @@ def run_live(args, routes: pd.DataFrame) -> int:
     return exit_code or (1 if err and not ok else 0)
 
 
-# ---------------------------------------------------------------------------
 def main() -> None:
     parser = argparse.ArgumentParser(description="Thu thời gian di chuyển dự báo từ TomTom Routing API")
     parser.add_argument("--key", default=os.environ.get("TOMTOM_API_KEY"),
@@ -386,7 +316,7 @@ def main() -> None:
                         help="Lấy thời gian đi ngay lúc này (giao thông trực tiếp), dùng với cron")
     parser.add_argument("--min-gap", type=float, default=10.0,
                         help="--live: bỏ qua tuyến đã lấy trong N phút gần nhất (mặc định 10)")
-    parser.add_argument("--base-url", default=TOMTOM_BASE_URL, help=argparse.SUPPRESS)  # dùng cho test
+    parser.add_argument("--base-url", default=TOMTOM_BASE_URL, help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     routes = load_routes(args.routes_file, args.routes)

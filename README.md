@@ -1,89 +1,59 @@
-# Logistics-eta-system
+# Hệ thống dự báo thời gian đến và điều phối giao hàng tại TP.HCM
 
-Ứng dụng Machine Learning dự báo thời gian di chuyển và website hỗ trợ lựa chọn tuyến đường giao hàng trên một số hành lang giao thông tại TP.HCM.
+Hệ thống giải ba bài toán liên kết với nhau trong giao hàng nội đô: dự báo thời gian di chuyển (ETA) bằng học máy, lựa chọn tuyến đường và phân công đơn cho đội xe, và giám sát chuyến giao theo thời gian thực để phát hiện sớm nguy cơ trễ hạn.
 
-- Website nhập điểm đi / điểm đến / giờ khởi hành → lấy các tuyến ứng viên từ OSRM → dự báo ETA từng tuyến bằng model Random Forest → đề xuất tuyến có ETA thấp nhất.
-- Mở rộng: tối ưu giao nhiều điểm, theo dõi chuyến và cập nhật ETA khi có GPS mới.
+## Khởi động
 
-## Cấu trúc
+| Hệ điều hành | Lệnh |
+|---|---|
+| Windows | `powershell -ExecutionPolicy Bypass -File start.ps1` |
+| macOS, Linux | `bash start.sh` |
+| Docker | `docker compose up --build` |
+
+Tập lệnh khởi động tự cài thư viện, dựng giao diện và chạy máy chủ tại `http://127.0.0.1:8000`. Yêu cầu Python 3.14 và Node.js 20 trở lên. Tham số và cấu hình được trình bày trong [Vận hành](docs/van-hanh.md).
+
+## Vai trò người dùng
+
+| Vai trò | Phạm vi |
+|---|---|
+| Khách hàng | Tạo đơn, chọn đường, theo dõi đơn, giữ mã nhận hàng |
+| Shipper | Nhận tuyến, gửi vị trí, xác nhận giao, báo sự cố |
+| Quản lý | Điều phối, duyệt đề xuất, quản lý đội xe, giám sát |
+| Quản trị | Quyền của quản lý, cùng với quản lý tài khoản |
+
+## Tổ chức mã nguồn
 
 ```
-backend/        FastAPI (API so sánh tuyến, multistop, GPS, giao thông, tìm địa chỉ, đánh giá model)
-  app/          Ứng dụng FastAPI
-  src/          Thuật toán chọn tuyến, multistop, theo dõi chuyến
-  tests/        pytest
-frontend/       React + Vite + shadcn/ui (xem frontend/README.md)
-ml/             Model ETA: training/, inference/, models/ (xem ml/README.md)
-osm/routing/    Gọi OSRM (route, table), so khớp tuyến
-osrm/           Chạy máy chủ OSRM riêng bằng Docker (xem osrm/README.md)
-data/           Dữ liệu dùng cho backend và train
-  scripts/      Thu dữ liệu TomTom, tạo cặp điểm, gom dữ liệu đo thật
-  measured/     Hướng dẫn và nơi đặt dữ liệu đo thật (xem data/measured/README.md)
-  week3/        Pipeline dữ liệu tuần 3 (Thảo Vy) và kết quả week3_output/
-data_w4/        Dữ liệu và mô phỏng GPS tuần 4
-scripts/        benchmark_api.py: đo thời gian phản hồi API
-docs/           api-contract.md (đặc tả API), benchmark/ (kết quả đo)
+backend/logistics/   Máy chủ: core (nền chung) và features (mỗi tính năng một thư mục)
+frontend/src/        Giao diện: app (khung), features (mỗi tính năng một thư mục), shared
+eta_model/           Mô hình dự báo: huấn luyện, suy luận, tệp mô hình
+data/, gps_data/     Dữ liệu gốc và mã thu thập
+osrm/                Máy chủ định tuyến riêng
+scripts/             Công cụ đo đạc và dựng báo cáo
+guardrails/          Rào chắn cứng: phép kiểm tra tự động
+docs/, audit/        Tài liệu và sổ kiểm định
 ```
 
-`data/*.csv` (trips_history, traffic_observations, road_segments) là bản mà backend và script train đang dùng. `data/week3/week3_output/` là kết quả gốc của pipeline tuần 3, cột hơi khác.
+## Tài liệu
 
-## Chạy nhanh
+| Nhu cầu | Tài liệu |
+|---|---|
+| Hiểu cấu trúc và nguyên tắc phụ thuộc | [Kiến trúc](docs/kien-truc.md) |
+| Hiểu vòng đời đơn, tuyến và sự cố | [Quy trình nghiệp vụ](docs/quy-trinh-nghiep-vu.md) |
+| Thay đổi hệ thống đúng cách | [Quy trình phát triển](docs/quy-trinh-phat-trien.md) |
+| Tích hợp với máy chủ | [Giao diện lập trình](docs/giao-dien-lap-trinh.md) |
+| Nguồn gốc, chất lượng dữ liệu, cách đo chuyến thật | [Dữ liệu](docs/du-lieu.md) |
+| Phương pháp và kết quả dự báo | [Mô hình dự báo ETA](docs/mo-hinh-eta.md) |
+| Tối ưu tuyến và phân công | [Thuật toán](docs/thuat-toan.md) |
+| Bảo mật và dữ liệu cá nhân | [Bảo mật](docs/bao-mat.md) |
+| Phương pháp kiểm thử | [Kiểm thử](docs/kiem-thu.md) |
+| Cài đặt, cấu hình, sao lưu | [Vận hành](docs/van-hanh.md) |
+| Lý do của các lựa chọn kỹ thuật | [Quyết định thiết kế](docs/quyet-dinh-thiet-ke.md) |
+| Nguồn học thuật và kỹ thuật | [Cơ sở nghiên cứu](docs/co-so-nghien-cuu.md) |
+| Vấn đề đã phát hiện và cách xử lý | [Sổ kiểm định](audit/so-kiem-dinh.md) |
 
-**Một lệnh** (tự tạo `.venv`, cài thư viện lần đầu, bật OSRM riêng nếu đã chuẩn bị, chạy backend + frontend và mở trình duyệt):
-```powershell
-powershell -ExecutionPolicy Bypass -File start.ps1     # Windows
-```
-```bash
-bash start.sh                                          # macOS / Linux
-```
-Thêm `-NoOsrm` / `--no-osrm` để không bật OSRM riêng, `-NoVenv` / `--no-venv` để dùng Python đang có.
+## Giới hạn cần nêu khi trình bày kết quả
 
-Hoặc chạy từng phần:
-
-**Backend** (Python 3.12):
-```bash
-cd backend
-pip install -r requirements.txt
-uvicorn app.main:app --reload        # http://127.0.0.1:8000/docs
-```
-
-**Frontend** (Node 20+), mở cửa sổ terminal khác:
-```bash
-cd frontend
-npm install
-npm run dev                          # http://localhost:5173
-```
-
-**Cấu hình** (tùy chọn): sao chép `backend/.env.example` thành `backend/.env`.
-- `OSRM_BASE_URL`: máy chủ OSRM. Mặc định là máy chủ demo công cộng; khi demo nên chạy OSRM riêng (`osrm/README.md`).
-- `NOMINATIM_EMAIL`: email liên hệ khi tìm địa chỉ.
-
-## Model ETA
-
-```bash
-python ml/training/train_route_eta_model.py
-```
-Tự dùng `data/trips_history.csv`, `data/tomtom_trips.csv`, `data/measured_trips.csv` (nếu có), lấy thời gian OSRM cho từng cặp điểm, in bảng so sánh Baseline / RF cũ / RF mới, lưu `ml/models/route_eta_model.joblib` và báo cáo `.metrics.json`. Kết quả xem trên tab **Đánh giá mô hình** của website. Chi tiết: `ml/README.md`.
-
-Thêm dữ liệu:
-- Dự báo TomTom: `data/scripts/collect_tomtom.py`, thêm cặp điểm bằng `data/scripts/make_od_pairs.py`.
-- Dữ liệu đo thật: `data/measured/README.md`.
-
-## Kiểm thử
-
-```bash
-cd backend && pytest                 # test backend
-cd frontend && npm run build         # kiểm tra frontend build được
-python scripts/benchmark_api.py      # đo thời gian phản hồi (backend phải đang chạy)
-```
-
-GitHub Actions (`.github/workflows/ci.yml`) tự chạy hai bước đầu cho mọi Pull Request.
-
-## Quy trình làm việc nhóm
-
-1. Luôn tạo nhánh mới từ `main` mới nhất: `git checkout main && git pull && git checkout -b ten-nhanh`.
-2. Commit và push nhánh bằng git. **Không xóa/upload thư mục qua giao diện web GitHub** (dễ xóa nhầm code của người khác).
-3. Mở Pull Request vào `main`, chờ CI xanh và ít nhất 1 người duyệt rồi mới merge.
-4. Sau khi PR được merge, xóa nhánh cũ và tạo nhánh mới từ `main` cho việc tiếp theo.
+Chưa có chuyến đo thật nào trong tập dữ liệu. Mọi nhãn thời gian là ước tính của nhà cung cấp bản đồ, vì vậy các chỉ số sai số phản ánh độ khớp với ước tính đó, không phải độ chính xác ngoài đường. Kết quả tối ưu tuyến được đo trên dữ liệu tổng hợp.
 
 Dữ liệu bản đồ © OpenStreetMap contributors (ODbL).

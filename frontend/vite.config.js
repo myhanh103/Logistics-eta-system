@@ -13,4 +13,13 @@ export default defineConfig({
       "@": path.resolve(dirname, "./src"),
     },
   },
+  build: {
+    chunkSizeWarningLimit: 1200,
+  },
+  test: {
+    environment: "jsdom",
+    globals: true,
+    setupFiles: ["./src/test/setup.js"],
+    css: true,
+  },
 });

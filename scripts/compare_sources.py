@@ -1,27 +1,3 @@
-"""
-So sánh các nguồn nhãn thời gian đi trên cùng tuyến và cùng giờ, để biết nguồn nào đáng tin.
-
-Nguồn (file nào có thì dùng):
-  data/trips_history.csv    map_estimate      ước tính nhập tay từ bản đồ
-  data/tomtom_trips.csv     map_api_forecast  dự báo TomTom theo lịch sử giao thông
-  data/tomtom_live.csv      map_api_live      TomTom giao thông trực tiếp (collect_tomtom.py --live)
-  data/measured_trips.csv   measured          chuyến đo thật
-
-Đầu ra: docs/report/
-  so_sanh_nguon.md           các bảng dạng Markdown (dán vào báo cáo)
-  so_sanh_nguon_gio.csv      thời gian trung bình theo tuyến x giờ x nguồn
-  so_sanh_nguon_khung.csv    theo tuyến x khung giờ x nguồn, kèm tỉ lệ so với nguồn đối chiếu
-  hinh6_so_sanh_nguon.png    mỗi tuyến một ô: thời gian đi theo giờ trong ngày của từng nguồn
-
-Nguồn đối chiếu (mẫu số của tỉ lệ): measured nếu có, không thì TomTom trực tiếp, không thì
-dự báo TomTom. Tỉ lệ 1,00 = khớp; 2,00 = nguồn đó dài gấp đôi nguồn đối chiếu.
-
-Cách dùng (từ thư mục gốc repo):
-  pip install -r scripts/requirements-report.txt
-  python scripts/compare_sources.py
-  python scripts/compare_sources.py --weekdays-only     # chỉ thứ Hai - thứ Sáu
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -31,10 +7,9 @@ from pathlib import Path
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-OUT_DIR = REPO_ROOT / "docs" / "report"
+OUT_DIR = REPO_ROOT / "docs" / "ket-qua"
 OSRM_REF_FILE = REPO_ROOT / "data" / "raw" / "osrm_reference.csv"
 
-# (nhãn, tên hiển thị, file, màu). Thứ tự cố định: màu đi theo nguồn, không theo số nguồn có mặt
 SOURCES = [
     ("map_estimate", "Ước tính nhập tay", REPO_ROOT / "data" / "trips_history.csv", "#257de0"),
     ("map_api_forecast", "Dự báo TomTom", REPO_ROOT / "data" / "tomtom_trips.csv", "#f47230"),
@@ -99,7 +74,6 @@ def reference_source(df: pd.DataFrame) -> str | None:
 
 
 def by_slot(df: pd.DataFrame, ref: str | None) -> pd.DataFrame:
-    """Tuyến x khung giờ x nguồn: trung bình, số dòng, tỉ lệ so với nguồn đối chiếu (cùng tuyến, cùng khung)."""
     g = df.groupby(["route_id", "slot", "source"])["minutes"].agg(["mean", "count"]).reset_index()
     if ref:
         ref_mean = g[g["source"] == ref].set_index(["route_id", "slot"])["mean"]
@@ -116,7 +90,6 @@ def by_hour(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def route_summary(df: pd.DataFrame, ref: str | None) -> pd.DataFrame:
-    """Mỗi tuyến: quãng đường trung vị và tỉ lệ thời gian trung bình (theo các khung có đủ hai nguồn)."""
     rows = []
     osrm = pd.read_csv(OSRM_REF_FILE).set_index("route_id") if OSRM_REF_FILE.exists() else None
     slot_table = by_slot(df, ref)
@@ -136,7 +109,6 @@ def route_summary(df: pd.DataFrame, ref: str | None) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-# ---------------------------------------------------------------------------
 def write_markdown(df: pd.DataFrame, ref: str | None, weekdays_only: bool) -> str:
     names = {label: name for label, name, *_ in SOURCES}
     present = [label for label, *_ in SOURCES if label in set(df["source"])]
@@ -201,7 +173,6 @@ def plot(df: pd.DataFrame, path: Path) -> bool:
             s = part[part["source"] == label]
             if s.empty:
                 continue
-            # Giờ không có dữ liệu để trống (không nối thẳng qua); số liệu cụ thể nằm ở Bảng 2
             line = s.set_index("hour")["mean"].reindex(range(24))
             ax.plot(line.index, line.values, color=color, linewidth=2, label=name)
             lone = line[line.notna() & line.shift(1).isna() & line.shift(-1).isna()]

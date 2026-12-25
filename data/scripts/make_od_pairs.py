@@ -1,26 +1,3 @@
-"""
-Tạo thêm cặp điểm đi-đến trong TP.HCM để thu dữ liệu TomTom (và dữ liệu đo thật).
-
-Vì sao: model ETA mới dự báo kém cho tuyến chưa từng thấy vì dữ liệu chỉ có 3 tuyến.
-Thêm 20-30 cặp điểm ở nhiều quận giúp model học được "kiểu đường" khác nhau.
-
-Cách làm: lấy tọa độ các địa điểm quen thuộc (danh sách PLACES bên dưới, sửa thoải mái)
-bằng Nominatim/OpenStreetMap, rồi ghép thành các cặp cách nhau 2-10 km.
-
-    python data/scripts/make_od_pairs.py                 # 25 cặp
-    python data/scripts/make_od_pairs.py --pairs 30 --min-km 3 --max-km 12
-
-Kết quả:
-  data/raw/geocoded_places.csv  tọa độ từng địa điểm (KIỂM TRA LẠI, sửa tay nếu sai,
-                                chạy lại script sẽ dùng file này, không hỏi Nominatim nữa)
-  data/od_pairs_extra.csv       danh sách cặp điểm, dùng cho collect_tomtom.py:
-
-    python data/scripts/collect_tomtom.py --routes-file data/od_pairs_extra.csv --step 60 --hours 6-22
-
-  (25 cặp x 7 ngày x 17 giờ = 2.975 request: ~2 ngày với 1 key miễn phí, chạy lại lệnh
-  vào ngày hôm sau để tiếp tục)
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -40,7 +17,6 @@ NOMINATIM = "https://nominatim.openstreetmap.org/search"
 USER_AGENT = "LogisticsETA-StudentProject/1.0 (github.com/myhanh103/Logistics-eta-system)"
 HCMC_VIEWBOX = "106.35,11.17,107.05,10.35"
 
-# Địa điểm quen thuộc ở các quận nội thành (sửa/thêm theo khu vực nghiên cứu của nhóm)
 PLACES = [
     "Nhà thờ Đức Bà Sài Gòn",
     "Chợ Bến Thành",
@@ -77,7 +53,7 @@ def geocode(names: list[str]) -> pd.DataFrame:
     todo = [n for n in names if n not in set(known["name"])]
     for i, name in enumerate(todo, 1):
         if i > 1:
-            time.sleep(1.1)  # chính sách Nominatim: tối đa 1 request/giây
+            time.sleep(1.1)
         try:
             resp = requests.get(NOMINATIM, params={
                 "q": name, "format": "jsonv2", "limit": 1, "countrycodes": "vn",
@@ -112,7 +88,6 @@ def make_pairs(places: pd.DataFrame, n: int, min_km: float, max_km: float, seed:
                 candidates.append((a, b, d))
     random.Random(seed).shuffle(candidates)
 
-    # Mỗi địa điểm dùng tối đa 4 lần để các cặp trải đều, không lặp lại cặp ngược chiều
     used, chosen, seen = {}, [], set()
     for a, b, d in candidates:
         key = frozenset((a["name"], b["name"]))
