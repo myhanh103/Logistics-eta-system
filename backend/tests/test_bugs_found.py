@@ -565,7 +565,16 @@ def test_part_b_eta_explanation_all_confidence_levels_and_uncertainty():
     exp_med = res_med["eta_explanation"]
     assert exp_med["confidence"] == "medium"
     assert exp_med["ratio_clamped"] is True
-    assert exp_med["uncertainty_min"] is not None and exp_med["uncertainty_min"] > 5.0
+    import json
+    from pathlib import Path
+
+    metrics_path = Path(__file__).resolve().parents[2] / "eta_model/models/route_eta_model.metrics.json"
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8-sig"))
+    loro = metrics["metrics"]["leave_one_route_out"]
+    expected_r1 = loro["R1"]["rf_new_ratio"]["mae_min"]
+
+    assert exp_med["uncertainty_min"] is not None
+    assert exp_med["uncertainty_min"] == pytest.approx(expected_r1)
 
     with patch.object(rt, "get_route_with_error_handling", return_value={"success": False, "error": "down"}):
         res_low = rt.calculate_realtime_eta_and_risk(
@@ -574,7 +583,9 @@ def test_part_b_eta_explanation_all_confidence_levels_and_uncertainty():
     exp_low = res_low["eta_explanation"]
     assert exp_low["source"] == "osrm_fallback"
     assert exp_low["confidence"] == "low"
-    assert exp_low["uncertainty_min"] is not None and exp_low["uncertainty_min"] > 5.0
+    expected_r3 = loro["R3"]["rf_new_ratio"]["mae_min"]
+    assert exp_low["uncertainty_min"] is not None
+    assert exp_low["uncertainty_min"] == pytest.approx(expected_r3)
 
 
 def test_part_b_eta_explanation_numeric_range_scales_with_confidence():
