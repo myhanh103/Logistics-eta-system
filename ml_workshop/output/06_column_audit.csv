@@ -1,0 +1,66 @@
+﻿column,role,in_output,baseline_X,engineered_X,reason
+trip_id,METADATA,True,False,False,"Dinh danh, de doi soat va chia tap."
+route_id,FEATURE_CATEGORICAL,True,True,True,"Ma tuyen co dinh, ma hoa sau khi chia train/test."
+route_name,EXCLUDE_REDUNDANT,False,False,False,Ten tuyen da dai dien bang route_id.
+date,EXCLUDE_SOURCE_CONFOUNDING,False,False,False,Ngay thu thap lien he voi nguon; giu timestamp trong metadata.
+departure_time,EXCLUDE_REDUNDANT,False,False,False,Da co departure_time_full va cac feature thoi gian.
+departure_time_full,METADATA,True,False,False,"Thoi diem de chia tap theo thoi gian, khong dua truc tiep vao X."
+hour,FEATURE_BASELINE,True,True,False,"Gio 0-23, dung trong bo co ban."
+day_of_week,FEATURE_BASELINE,True,True,False,"Thu 0-6, dung trong bo co ban."
+is_weekend,FEATURE,True,True,True,"Co cuoi tuan, tinh tu ngay xuat phat."
+time_slot,EXCLUDE_REDUNDANT,False,False,False,"Nhom gio da dai dien bang gio, sin/cos va is_peak."
+is_peak,FEATURE,True,True,True,Co cao diem theo quy uoc cua du lieu.
+distance_km,EXCLUDE_UNRELIABLE,False,False,False,Quang duong ghi nhan co sai lech; dung OSRM lam tham chieu.
+map_time_min,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+map_time_low_min,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+map_time_high_min,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+map_time_mid_min,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+est_time_min,EXCLUDE_LEAKAGE,False,False,False,Bang nhan actual_travel_time o 10.558/10.558 mau.
+actual_travel_time,TARGET_SOURCE,False,False,False,"Nhan proxy goc, sao chep sang target_eta_min."
+avg_speed_kmh,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the tinh tu quang duong va nhan thoi gian.
+speed_recomputed,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Toc do tinh lai co the chua nhan thoi gian.
+status,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+status_ord,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+origin_lat,EXCLUDE_FIXED_ROUTE,False,False,False,Toa do co dinh theo route_id trong bai toan hien tai.
+origin_lon,EXCLUDE_FIXED_ROUTE,False,False,False,Toa do co dinh theo route_id trong bai toan hien tai.
+dest_lat,EXCLUDE_FIXED_ROUTE,False,False,False,Toa do co dinh theo route_id trong bai toan hien tai.
+dest_lon,EXCLUDE_FIXED_ROUTE,False,False,False,Toa do co dinh theo route_id trong bai toan hien tai.
+osrm_time_min,FEATURE,True,True,True,"Thoi gian tham chieu OSRM, co san truoc chuyen."
+is_simulated,EXCLUDE_CONSTANT,False,False,False,Tat ca bang 0; khong chung minh nhan do that.
+data_source,METADATA,True,False,False,"Nguon thu thap, co nguy co ma hoa su khac biet nguon."
+label_type,METADATA,True,False,False,Nguon nhan de danh gia rieng; khong dung lam X.
+src_row,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+no_traffic_time_min,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+historic_traffic_time_min,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+traffic_delay_min,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+travel_mode,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+osrm_distance_km,FEATURE,True,True,True,"Quang duong tham chieu OSRM, co san truoc chuyen; con can doi soat hinh hoc."
+osrm_reference_source,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+osrm_reference_at,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+osrm_origin_snap_m,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+osrm_dest_snap_m,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+osrm_route_match_status,METADATA,True,False,False,"Trang thai tham chieu, chi doi soat."
+osrm_qc_flag,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+merge_source,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+raw_src_row,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+clean_src_row,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+raw_distance_km,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+clean_distance_km,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+raw_est_time_min,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+clean_est_time_min,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+raw_map_low_min,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+raw_map_high_min,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+clean_map_low_min,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+clean_map_high_min,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+map_range_source,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+reported_arrival_time,EXCLUDE_POTENTIAL_LEAKAGE,False,False,False,Co the gan voi nhan/nguon hoac khong xac minh co san doc lap truoc chuyen.
+route_note,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+cleaning_note,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+qc_flags,EXCLUDE_AUDIT_OR_SOURCE,False,False,False,"Cot nguon goc, doi soat hoac chua xac minh co san luc du bao."
+needs_review,METADATA,True,False,False,"Co canh bao audit; co the dua tren nhan, khong dung lam feature."
+hour_sin,FEATURE_ENGINEERED,True,False,True,"Sin/cos chu ky gio/thu; phep bien doi co dinh, khong fit."
+hour_cos,FEATURE_ENGINEERED,True,False,True,"Sin/cos chu ky gio/thu; phep bien doi co dinh, khong fit."
+weekday_sin,FEATURE_ENGINEERED,True,False,True,"Sin/cos chu ky gio/thu; phep bien doi co dinh, khong fit."
+weekday_cos,FEATURE_ENGINEERED,True,False,True,"Sin/cos chu ky gio/thu; phep bien doi co dinh, khong fit."
+target_eta_min,TARGET,True,False,False,Nhan ETA proxy tu actual_travel_time.
+target_factor,TARGET,True,False,False,"target_eta_min / osrm_time_min; chi la y, khong la X."

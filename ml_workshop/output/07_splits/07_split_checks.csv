@@ -1,0 +1,24 @@
+﻿protocol,check,status,detail
+period,nonempty_train_test,PASS,Ca hai tap co du lieu.
+period,all_rows_preserved,PASS,Moi mau chi duoc phan vao mot tap.
+period,no_trip_id_overlap,PASS,Khong trung trip_id.
+period,no_15min_bucket_overlap,PASS,Khong tach timestamp 15 phut giua train/test.
+period,test_routes_known_in_train,PASS,Tuyen test da co trong train.
+period,feature_target_metadata_disjoint,PASS,X lay theo allowlist.
+period,review_count_preserved,PASS,Khong loai mau co canh bao.
+period,columns_preserved,PASS,Giu 19 cot; encoder chua fit.
+period,chronology_estimate_period,PASS,Moi giai doan: max(train) < min(test).
+period,chronology_tomtom_period,PASS,Moi giai doan: max(train) < min(test).
+period,all_13_routes_in_both,PASS,Muc tieu danh gia du 13 tuyen.
+period,all_3_labels_in_both,PASS,Du ca ba loai nhan.
+period,at_least_target_fraction_per_label,PASS,"Test it nhat 20% moi loai nhan, do cat theo bucket va moc chung."
+global,nonempty_train_test,PASS,Ca hai tap co du lieu.
+global,all_rows_preserved,PASS,Moi mau chi duoc phan vao mot tap.
+global,no_trip_id_overlap,PASS,Khong trung trip_id.
+global,no_15min_bucket_overlap,PASS,Khong tach timestamp 15 phut giua train/test.
+global,test_routes_known_in_train,PASS,Tuyen test da co trong train.
+global,feature_target_metadata_disjoint,PASS,X lay theo allowlist.
+global,review_count_preserved,PASS,Khong loai mau co canh bao.
+global,columns_preserved,PASS,Giu 19 cot; encoder chua fit.
+global,strict_global_chronology,PASS,Moi mau train som hon moi mau test.
+global,at_least_target_fraction_overall,PASS,Test it nhat 20% toan bo.

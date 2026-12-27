@@ -46,7 +46,9 @@ def time_slot(hour: int) -> str:
     return "toi"
 
 
+# 12 đoạn đường khảo sát
 SEGMENTS = [
+    # id, route, seq, ten doan, (lat,lon) dau, (lat,lon) cuoi, loai duong, ty le chieu dai, he so van toc mo phong
     ("SEG01", "R1", 1, "Tôn Đức Thắng - đoạn Công trường Mê Linh", (10.7691, 106.7064), (10.7760, 106.7062), "arterial", 0.22, 1.05),
     ("SEG02", "R1", 2, "Tôn Đức Thắng - đoạn trước Ba Son", (10.7760, 106.7062), (10.7843, 106.7064), "arterial", 0.26, 0.92),
     ("SEG03", "R1", 3, "Tôn Đức Thắng - Nguyễn Hữu Cảnh (cầu Ba Son)", (10.7843, 106.7064), (10.7905, 106.7140), "arterial", 0.26, 0.90),
@@ -61,6 +63,7 @@ SEGMENTS = [
     ("SEG12", "R3", 4, "Đại lộ Mai Chí Thọ - đoạn sau hầm", (10.7800, 106.7185), (10.7850, 106.7230), "arterial", 0.26, 1.00),
 ]
 
+# Điểm giao hàng mô phỏng
 DELIVERY_ZONES = [
     ("Quận 1", 10.7769, 106.7009, 1.2),
     ("Quận 3", 10.7840, 106.6800, 1.2),
@@ -71,6 +74,7 @@ DELIVERY_ZONES = [
 ]
 DEPOT = ("DEPOT01", "Kho trung tâm (mô phỏng, Quận 1)", 10.7740, 106.7040)
 
+# Hàm tính khoảng cách và hướng giữa hai tọa độ
 def haversine_km(lat1, lon1, lat2, lon2) -> float:
     r = 6371.0088
     p1, p2 = math.radians(lat1), math.radians(lat2)
@@ -88,12 +92,6 @@ def bearing_deg(lat1, lon1, lat2, lon2) -> float:
     return (math.degrees(math.atan2(y, x)) + 360) % 360
 
 
-def unchanged(path: Path, expected: str) -> bool:
-    content = path.read_bytes()
-    unix = content.replace(b"\r\n", b"\n")
-    return expected in {hashlib.sha256(form).hexdigest() for form in (content, unix, unix.replace(b"\n", b"\r\n"))}
-
-
 def sha256(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -104,6 +102,7 @@ def sha256(path: Path) -> str:
 
 def num(series: pd.Series) -> pd.Series:
     return pd.to_numeric(series, errors="coerce")
+
 
 
 def read_report(path: Path) -> pd.DataFrame:
@@ -265,6 +264,7 @@ def build_observations(trips: pd.DataFrame, rng: np.random.Generator) -> pd.Data
 
     f = {s[0]: s[8] for s in SEGMENTS}
     seg_route = {s[0]: s[1] for s in SEGMENTS}
+    base = trips.set_index(["route_id", "departure_time_full"])
     sim_rows = []
     for sid in f:
         rid = seg_route[sid]
@@ -290,6 +290,7 @@ def build_observations(trips: pd.DataFrame, rng: np.random.Generator) -> pd.Data
     return out.sort_values(["obs_time", "observation_level", "route_id", "segment_id"]).reset_index(drop=True)
 
 
+#Mô phỏng
 def build_orders(rng: np.random.Generator, n_orders: int = 80) -> pd.DataFrame:
     sizes = []
     while sum(sizes) < n_orders:
@@ -305,7 +306,7 @@ def build_orders(rng: np.random.Generator, n_orders: int = 80) -> pd.DataFrame:
                 extra -= 1
             i += 1
 
-    days = pd.date_range("2026-11-02", periods=5, freq="D")
+    days = pd.date_range("2026-11-02", periods=5, freq="D")  # Thu Hai - Thu Sau
     rows, oid = [], 1
     for k, size in enumerate(sizes, start=1):
         trip_id = f"DT{k:02d}"
@@ -369,7 +370,7 @@ def build_gps(orders: pd.DataFrame, trips: pd.DataFrame, rng: np.random.Generato
             hdg = bearing_deg(*cur, *dest)
             dist = haversine_km(*cur, *dest) * detour
             base = float(speed_by_hour.get(t.hour, overall))
-            total_s = dist / max(base, 5.0) * 3600
+            moved, total_s = 0.0, dist / max(base, 5.0) * 3600
             elapsed = 0.0
             while elapsed < total_s:
                 frac = min(elapsed / total_s, 1.0)
@@ -391,6 +392,7 @@ def build_gps(orders: pd.DataFrame, trips: pd.DataFrame, rng: np.random.Generato
     return pd.DataFrame(rows)
 
 
+
 def try_osrm(segments: pd.DataFrame, trips: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, str]:
     try:
         import requests
@@ -407,13 +409,14 @@ def try_osrm(segments: pd.DataFrame, trips: pd.DataFrame) -> tuple[pd.DataFrame,
             segments.loc[i, "osrm_distance_km"] = round(rt["distance"] / 1000, 3)
             segments.loc[i, "osrm_time_min"] = round(rt["duration"] / 60, 2)
             ok += 1
-        except Exception as ex:
+        except Exception as ex:  # mang bi chan / het han muc
             return segments, trips, f"OSRM khong truy cap duoc ({type(ex).__name__}) - de trong osrm_time_min"
     per_route = segments.groupby("route_id")["osrm_time_min"].sum()
     trips["osrm_time_min"] = trips["route_id"].map(per_route).round(2)
     return segments, trips, f"OSRM OK: {ok}/{len(segments)} doan"
 
 
+# data dictionary
 DICT = {
     "trips_history.csv": [
         ("trip_id", "str", "Ma luot di = tuyen_ngay_gio (duy nhat)", "R1_20261019_0600", "real"),
@@ -621,12 +624,13 @@ def verify(out: Path, input_path: Path) -> int:
         return 1
     m = json.loads(mp.read_text(encoding="utf-8"))
     bad = 0
-    ok = unchanged(input_path, m["input"]["sha256"])
+    cur = sha256(input_path)
+    ok = cur == m["input"]["sha256"]
     print(f"[{'OK' if ok else 'LOI'}] input {input_path.name}")
     bad += not ok
     for f, h in m["outputs"].items():
         p = out / f
-        ok = p.exists() and unchanged(p, h)
+        ok = p.exists() and sha256(p) == h
         print(f"[{'OK' if ok else 'LOI'}] {f}")
         bad += not ok
     return 1 if bad else 0
@@ -663,6 +667,7 @@ def main() -> int:
     orders = build_orders(rng)
     gps = build_gps(orders, trips, rng)
 
+    # ghi file
     t_out = trips[TRIP_COLS].copy()
     t_out["date"] = t_out["date"].dt.strftime("%Y-%m-%d")
     t_out["departure_time_full"] = t_out["departure_time_full"].dt.strftime("%Y-%m-%d %H:%M:%S")
@@ -701,6 +706,7 @@ def main() -> int:
              "delivery_orders.csv", "gps_simulated.csv", "data_dictionary.csv", "data_quality_report.md"]
     write_manifest(args.out, args.input, files)
 
+    # --- kiem tra tu dong ---
     print(f"[OK] trips_history: {len(trips)} luot | segments: {len(segments)} | "
           f"observations: {len(obs)} | orders: {len(orders)} ({orders.delivery_trip_id.nunique()} chuyen) | gps: {len(gps)}")
     sizes = orders.groupby("delivery_trip_id").size()

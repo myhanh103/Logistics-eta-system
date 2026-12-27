@@ -1,0 +1,238 @@
+{
+  "historical_rows": 10558,
+  "routes": 13,
+  "review_rows": 7196,
+  "frozen_at_utc": "2026-12-27T08:50:30.221005+00:00",
+  "independent_test": "NOT_EVALUATED",
+  "measured_vehicle_test": "NOT_AVAILABLE",
+  "validation": [
+    {
+      "protocol": "global",
+      "label_type": "map_api_forecast",
+      "samples": 105,
+      "routes": 3,
+      "selected_model": "forecast_only",
+      "pooled_mae_min": 7.321128122961528,
+      "selected_mae_min": 0.41684958434152336,
+      "baseline_mae_min": 1.8761904761904762,
+      "reduction_pct": 94.30621104643501,
+      "selected_rmse_min": 0.6686787423250822,
+      "selected_bias_min": -0.32110257465965425,
+      "selected_p90_ae_min": 1.145416508182782,
+      "selected_within_5_pct": 100.0
+    },
+    {
+      "protocol": "global",
+      "label_type": "map_api_live",
+      "samples": 105,
+      "routes": 3,
+      "selected_model": "api_only",
+      "pooled_mae_min": 7.2573896812731284,
+      "selected_mae_min": 1.8487560134120686,
+      "baseline_mae_min": 4.034285714285714,
+      "reduction_pct": 74.5258819685186,
+      "selected_rmse_min": 3.1567821714519493,
+      "selected_bias_min": -1.8015571552266034,
+      "selected_p90_ae_min": 5.1236984891096204,
+      "selected_within_5_pct": 89.52380952380953
+    },
+    {
+      "protocol": "period",
+      "label_type": "map_api_forecast",
+      "samples": 192,
+      "routes": 3,
+      "selected_model": "forecast_only",
+      "pooled_mae_min": 6.378333352464338,
+      "selected_mae_min": 0.19970828412353633,
+      "baseline_mae_min": 1.5697916666666665,
+      "reduction_pct": 96.86895818879744,
+      "selected_rmse_min": 0.3895522785247099,
+      "selected_bias_min": -0.09651623113223999,
+      "selected_p90_ae_min": 0.6339406655757678,
+      "selected_within_5_pct": 100.0
+    },
+    {
+      "protocol": "period",
+      "label_type": "map_api_live",
+      "samples": 192,
+      "routes": 3,
+      "selected_model": "api_only",
+      "pooled_mae_min": 6.146715740665006,
+      "selected_mae_min": 0.4524922831400799,
+      "baseline_mae_min": 2.09375,
+      "reduction_pct": 92.63847065276643,
+      "selected_rmse_min": 1.067785981829236,
+      "selected_bias_min": -0.3138478518794378,
+      "selected_p90_ae_min": 1.3224209072767499,
+      "selected_within_5_pct": 98.95833333333334
+    },
+    {
+      "protocol": "period",
+      "label_type": "map_estimate",
+      "samples": 1235,
+      "routes": 13,
+      "selected_model": "estimate_only",
+      "pooled_mae_min": 0.9316336795300648,
+      "selected_mae_min": 0.7615070605985561,
+      "baseline_mae_min": 1.8825910931174088,
+      "reduction_pct": 18.2611065561009,
+      "selected_rmse_min": 1.2919864687870788,
+      "selected_bias_min": 0.06323702514217779,
+      "selected_p90_ae_min": 1.9011207143353672,
+      "selected_within_5_pct": 99.10931174089069
+    }
+  ],
+  "registry": [
+    {
+      "label_type": "map_estimate",
+      "selected_model": "estimate_only",
+      "fit_rows": 7657,
+      "routes": 13,
+      "training_label_types": "map_estimate",
+      "independent_test": "NOT_EVALUATED"
+    },
+    {
+      "label_type": "map_api_forecast",
+      "selected_model": "forecast_only",
+      "fit_rows": 2016,
+      "routes": 3,
+      "training_label_types": "map_api_forecast",
+      "independent_test": "NOT_EVALUATED"
+    },
+    {
+      "label_type": "map_api_live",
+      "selected_model": "api_only",
+      "fit_rows": 2901,
+      "routes": 3,
+      "training_label_types": "map_api_forecast;map_api_live",
+      "independent_test": "NOT_EVALUATED"
+    }
+  ],
+  "historical_test": [
+    {
+      "protocol": "period",
+      "model": "baseline_osrm",
+      "samples": 2779,
+      "mae_min": 10.264051817200432,
+      "rmse_min": 12.736430729297837,
+      "within_5_pct": 28.57142857142857,
+      "within_10_pct": 54.51601295430011
+    },
+    {
+      "protocol": "period",
+      "model": "baseline_route_mean",
+      "samples": 2779,
+      "mae_min": 3.375495183337181,
+      "rmse_min": 4.329221537239466,
+      "within_5_pct": 76.93414897445125,
+      "within_10_pct": 98.09283915077366
+    },
+    {
+      "protocol": "period",
+      "model": "rf_basic_direct",
+      "samples": 2779,
+      "mae_min": 4.212426887949844,
+      "rmse_min": 6.007006435821601,
+      "within_5_pct": 66.03094638359121,
+      "within_10_pct": 86.97373155811444
+    },
+    {
+      "protocol": "period",
+      "model": "rf_basic_factor",
+      "samples": 2779,
+      "mae_min": 4.104546352148747,
+      "rmse_min": 5.900178723941118,
+      "within_5_pct": 66.82259805685499,
+      "within_10_pct": 86.90176322418137
+    },
+    {
+      "protocol": "period",
+      "model": "rf_cyclical_direct",
+      "samples": 2779,
+      "mae_min": 4.305637791655593,
+      "rmse_min": 6.117491603372512,
+      "within_5_pct": 62.828355523569634,
+      "within_10_pct": 85.03058654192155
+    },
+    {
+      "protocol": "period",
+      "model": "rf_cyclical_factor",
+      "samples": 2779,
+      "mae_min": 4.18121476203802,
+      "rmse_min": 5.968478730998289,
+      "within_5_pct": 67.4703130622526,
+      "within_10_pct": 86.97373155811444
+    },
+    {
+      "protocol": "global",
+      "model": "baseline_osrm",
+      "samples": 2115,
+      "mae_min": 4.639905437352247,
+      "rmse_min": 5.915674055184816,
+      "within_5_pct": 62.4113475177305,
+      "within_10_pct": 92.00945626477541
+    },
+    {
+      "protocol": "global",
+      "model": "baseline_route_mean",
+      "samples": 2115,
+      "mae_min": 5.712196803649163,
+      "rmse_min": 6.336012445217974,
+      "within_5_pct": 40.189125295508276,
+      "within_10_pct": 99.52718676122932
+    },
+    {
+      "protocol": "global",
+      "model": "rf_basic_direct",
+      "samples": 2115,
+      "mae_min": 7.08614916524702,
+      "rmse_min": 8.25194603838289,
+      "within_5_pct": 36.64302600472813,
+      "within_10_pct": 76.12293144208037
+    },
+    {
+      "protocol": "global",
+      "model": "rf_basic_factor",
+      "samples": 2115,
+      "mae_min": 6.949899438440544,
+      "rmse_min": 8.187634389514232,
+      "within_5_pct": 37.54137115839244,
+      "within_10_pct": 76.07565011820331
+    },
+    {
+      "protocol": "global",
+      "model": "rf_cyclical_direct",
+      "samples": 2115,
+      "mae_min": 7.335697560016415,
+      "rmse_min": 8.474215662445387,
+      "within_5_pct": 29.929078014184395,
+      "within_10_pct": 70.44917257683215
+    },
+    {
+      "protocol": "global",
+      "model": "rf_cyclical_factor",
+      "samples": 2115,
+      "mae_min": 7.215164385021637,
+      "rmse_min": 8.445030921024467,
+      "within_5_pct": 39.66903073286052,
+      "within_10_pct": 69.83451536643027
+    }
+  ],
+  "sources": [
+    {
+      "label_type": "map_estimate",
+      "samples": 7657,
+      "routes": 13
+    },
+    {
+      "label_type": "map_api_forecast",
+      "samples": 2016,
+      "routes": 3
+    },
+    {
+      "label_type": "map_api_live",
+      "samples": 885,
+      "routes": 3
+    }
+  ]
+}

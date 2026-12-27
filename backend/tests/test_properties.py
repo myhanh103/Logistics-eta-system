@@ -1,19 +1,29 @@
+"""
+Property-based tests (Hypothesis), readiness endpoint tests (/health/ready),
+and targeted error/edge-path coverage for endpoints.py & osrm_adapter.py.
+"""
+
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+import pytest
 import requests
 from fastapi.testclient import TestClient
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from logistics.features.tracking import telemetry_api as endpoints
-from logistics.application import create_app
-app = create_app()
-from logistics.features.routing import route_selector as src_rs
+import app.api.v1.endpoints as endpoints
+import app.services.osrm_adapter as osrm_adapter
+from app.main import app
+import route_selector as src_rs
 
 client = TestClient(app)
 
+
+# =====================================================================
+# C3: Property-based tests với Hypothesis
+# =====================================================================
 
 @given(
     etas=st.lists(
@@ -63,6 +73,10 @@ def test_prop_gps_ingest_rejects_future_timestamp_over_5min(extra_minutes):
     assert res.status_code == 422
 
 
+# =====================================================================
+# C2: GET /api/v1/health/ready
+# =====================================================================
+
 def test_health_ready_200_when_osrm_and_model_ok():
     ok_resp = MagicMock(status_code=200)
     with patch.object(endpoints, "load_route_eta_model", return_value={"model": "ok"}), \
@@ -87,11 +101,28 @@ def test_health_ready_503_when_osrm_down():
     assert body["osrm_reachable"] is False
 
 
+# =====================================================================
+# C4: Nâng độ phủ endpoints.py và osrm_adapter.py
+# =====================================================================
+
+def test_osrm_adapter_get_candidate_routes():
+    fake = [{"route_id": "R01", "distance_km": 5.0, "osrm_duration_min": 10.0}]
+    with patch.object(osrm_adapter, "build_candidate_routes", return_value=fake) as m:
+        res = osrm_adapter.get_candidate_routes({"lat": 10.77, "lng": 106.69}, {"lat": 10.79, "lng": 106.72})
+    assert res == fake
+    m.assert_called_once()
+
+
 def test_endpoints_edge_and_error_branches(tmp_path):
+    # routes/predict, routes/compare-ml, routes/update-eta đã gỡ (audit 12/2026) nên các nhánh
+    # edge-case/500 của chúng gỡ theo; chỉ còn nhánh gps/ingest + multistop dưới đây.
+
+    # gps/ingest empty trip_id -> 400
     assert client.post("/api/v1/gps/ingest", json={
         "trip_id": "   ", "lat": 10.77, "lng": 106.70, "timestamp": "2026-11-10T10:00:00Z"
     }).status_code == 400
 
+    # multistop OSRM success branch + geometry
     fake_plan = SimpleNamespace(
         sequence=["ORD_1"],
         stops=[SimpleNamespace(seq=1, order_id="ORD_1", arrival_s=120.0, complete_s=180.0, late=False)],
@@ -111,11 +142,13 @@ def test_endpoints_edge_and_error_branches(tmp_path):
         assert res_ms.json()["source"] == "OSRM_OPTIMIZED"
         assert res_ms.json()["geometry"]["type"] == "LineString"
 
+    # multistop OptimizerInputError -> 422 and unexpected Exception -> 500
     with patch.object(endpoints, "optimize_with_osrm", side_effect=endpoints.OptimizerInputError("bad input")):
         assert client.post("/api/v1/routes/multistop", json=ms_payload).status_code == 422
     with patch.object(endpoints, "optimize_with_osrm", side_effect=RuntimeError("unexpected")):
         assert client.post("/api/v1/routes/multistop", json=ms_payload).status_code == 500
 
+    # traffic/summary filters, empty result, missing file (404), and read error (500)
     assert client.get("/api/v1/traffic/summary?segment_id=SEG01").status_code == 200
     res_empty = client.get("/api/v1/traffic/summary?segment_id=NO_SUCH_SEG")
     assert res_empty.status_code == 200 and res_empty.json()["total_records"] == 0

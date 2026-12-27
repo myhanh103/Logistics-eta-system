@@ -1,0 +1,13 @@
+﻿protocol,model,target,train_samples,train_routes,review_rows,input_features,encoded_features,train_mae_min,fit_seconds
+period,baseline_osrm,none,7779,13,5693,1,1.0,11.962214937652654,0.0
+period,baseline_route_mean,target_eta_min,7779,13,5693,1,,2.865348792914489,0.0
+period,rf_basic_direct,target_eta_min,7779,13,5693,7,19.0,1.202876586758001,1.6382405000040308
+period,rf_basic_factor,target_factor,7779,13,5693,7,19.0,1.2377206342453677,0.8325350000523031
+period,rf_cyclical_direct,target_eta_min,7779,13,5693,9,21.0,1.2056531141856097,1.030828700051643
+period,rf_cyclical_factor,target_factor,7779,13,5693,9,21.0,1.2315033875066501,1.0162330999737605
+global,baseline_osrm,none,8443,13,7082,1,1.0,13.237530498637925,0.0
+global,baseline_route_mean,target_eta_min,8443,13,7082,1,,2.5909704998910366,0.0
+global,rf_basic_direct,target_eta_min,8443,13,7082,7,19.0,1.134495586881416,1.0888338999357074
+global,rf_basic_factor,target_factor,8443,13,7082,7,19.0,1.1530394223607356,0.9337657999712974
+global,rf_cyclical_direct,target_eta_min,8443,13,7082,9,21.0,1.1318568801157296,1.4753558000084013
+global,rf_cyclical_factor,target_factor,8443,13,7082,9,21.0,1.1376604824090462,1.0999101999914274

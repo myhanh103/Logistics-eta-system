@@ -4,88 +4,52 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Modern Logistics Control Tower theme: crisp slate canvas, deep cobalt primary, semantic telemetry tones */
 :root {
   --radius: 0.75rem;
-
-  --background: #f4f6f7;
-  --card: #ffffff;
-  --popover: #ffffff;
-  --secondary: #dce5e6;
-  --muted: #dce5e6;
-  --ai-surface: #eaf1fe;
-  --accent: #eff4fe;
-  --table-head: #f8fafc;
-  --row-hover: #f4f6f7;
-  --row-selected: #eff4fe;
-
-  --foreground: #17212b;
-  --card-foreground: #17212b;
-  --popover-foreground: #17212b;
-  --secondary-foreground: #17212b;
-  --accent-foreground: #17212b;
-  --secondary-text: #64748b;
-  --secondary-text-strong: #4b596b;
-  --disabled: #94a3b8;
-
-  --primary: #2563eb;
-  --primary-ink: #1d4ed8;
-  --primary-foreground: #ffffff;
-  --ring: #2563eb;
-
-  --success: #16a34a;
-  --success-ink: #166534;
-  --warning: #f59e0b;
-  --warning-ink: #92400e;
-  --destructive: #dc2626;
-  --destructive-ink: #b91c1c;
-  --destructive-foreground: #ffffff;
-  --neutral: #64748b;
-
-  --chart-2: #64748b;
-  --chart-3: #93c5fd;
-  --chart-4: #94a3b8;
-
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-
-  --sidebar: #101820;
+  --background: oklch(0.976 0.004 250);
+  --foreground: oklch(0.16 0.02 255);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.16 0.02 255);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.16 0.02 255);
+  --primary: oklch(0.488 0.217 262);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.955 0.008 250);
+  --secondary-foreground: oklch(0.24 0.02 255);
+  --muted: oklch(0.955 0.008 250);
+  --muted-foreground: oklch(0.51 0.02 255);
+  --accent: oklch(0.945 0.014 255);
+  --accent-foreground: oklch(0.21 0.02 255);
+  --destructive: oklch(0.577 0.235 27);
+  --success: oklch(0.54 0.165 152);
+  --warning: oklch(0.69 0.175 62);
+  --border: oklch(0.905 0.009 252);
+  --input: oklch(0.905 0.009 252);
+  --ring: oklch(0.488 0.217 262);
 }
 
 .dark {
-  color-scheme: dark;
-  --background: #0b1118;
-  --foreground: #f1f5f9;
-  --card: #17212b;
-  --card-foreground: #f1f5f9;
-  --popover: #17212b;
-  --popover-foreground: #f1f5f9;
-  --primary: #8ab4ff;
-  --primary-ink: #a9c7ff;
-  --primary-foreground: #0b1118;
-  --secondary: #243140;
-  --secondary-foreground: #f1f5f9;
-  --muted: #243140;
-  --secondary-text: #a3b1c2;
-  --secondary-text-strong: #b6c2d1;
-  --ai-surface: #1a2b4a;
-  --table-head: #1c2834;
-  --row-hover: #1e2a36;
-  --row-selected: #1c3050;
-  --disabled: #64748b;
-  --success: #4ade80;
-  --success-ink: #86efac;
-  --warning: #fbbf24;
-  --warning-ink: #fcd34d;
-  --destructive: #fca5a5;
-  --destructive-ink: #fca5a5;
-  --destructive-foreground: #0b1118;
-  --neutral: #a3b1c2;
-  --accent: #243140;
-  --accent-foreground: #f1f5f9;
-  --border: #2d3b4b;
-  --input: #3d4e61;
-  --ring: #8ab4ff;
-  --sidebar: #101820;
+  --background: oklch(0.145 0.02 258);
+  --foreground: oklch(0.96 0.006 250);
+  --card: oklch(0.185 0.022 258);
+  --card-foreground: oklch(0.96 0.006 250);
+  --popover: oklch(0.195 0.022 258);
+  --popover-foreground: oklch(0.96 0.006 250);
+  --primary: oklch(0.62 0.2 260);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.235 0.022 258);
+  --secondary-foreground: oklch(0.93 0.008 250);
+  --muted: oklch(0.235 0.022 258);
+  --muted-foreground: oklch(0.68 0.018 255);
+  --accent: oklch(0.255 0.025 258);
+  --accent-foreground: oklch(0.96 0.006 250);
+  --destructive: oklch(0.64 0.21 25);
+  --success: oklch(0.65 0.17 152);
+  --warning: oklch(0.75 0.165 65);
+  --border: oklch(0.275 0.022 258);
+  --input: oklch(0.275 0.022 258);
+  --ring: oklch(0.62 0.2 260);
 }
 
 @theme inline {
@@ -104,32 +68,20 @@
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
-  --color-ai-surface: var(--ai-surface);
-  --color-row-hover: var(--row-hover);
-  --color-row-selected: var(--row-selected);
-  --color-neutral: var(--neutral);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-warning-foreground: #101820;
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: var(--font-sans);
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 @layer base {
-  :root {
-    accent-color: var(--primary);
-  }
   * {
     @apply border-border outline-ring/50;
   }
@@ -139,81 +91,18 @@
   }
 }
 
-:root,
-.bg-ai-surface,
-[class*="bg-secondary"],
-[class*="bg-muted"],
-[class*="bg-primary/"] {
-  --muted-foreground: var(--secondary-text-strong);
-}
-.bg-card,
-.bg-popover {
-  --muted-foreground: var(--secondary-text);
-}
-.text-success {
-  color: var(--success-ink);
-}
-.text-warning {
-  color: var(--warning-ink);
-}
-[class*="bg-secondary"] .text-primary,
-[class*="bg-muted"] .text-primary,
-[class*="bg-primary/"] .text-primary,
-[class*="bg-primary/"].text-primary {
-  color: var(--primary-ink);
-}
-[class*="bg-secondary"] .text-destructive,
-[class*="bg-muted"] .text-destructive,
-[class*="bg-destructive/"] .text-destructive,
-[class*="bg-destructive/"].text-destructive {
-  color: var(--destructive-ink);
-}
-:root:not(.dark) .bg-destructive.text-background {
-  color: #ffffff;
-}
-[data-slot="table-header"] {
-  background: var(--table-head);
-}
-.maplibregl-marker[style*="rgb(245, 158, 11)"],
-.maplibregl-marker [style*="rgb(245, 158, 11)"] {
-  color: #101820 !important;
-}
-.font-mono {
-  font-variant-numeric: tabular-nums;
-}
-
-.app-sidebar {
-  --card: var(--sidebar);
-  --background: #1e293b;
-  --foreground: #94a3b8;
-  --secondary-text: #94a3b8;
-  --secondary-text-strong: #94a3b8;
-  --muted: #1e293b;
-  --accent: #1e293b;
-  --accent-foreground: #ffffff;
-  --border: #1e293b;
-  --primary: #2563eb;
-  --primary-ink: #93c5fd;
-  --primary-foreground: #ffffff;
-  --success: #4ade80;
-  --success-ink: #86efac;
-  --ring: #93c5fd;
-  color: var(--foreground);
-}
-
+/* Subtle telemetry grid backdrop for dispatch cards */
 .bg-logistics-grid {
   background-image: radial-gradient(color-mix(in oklab, var(--border) 65%, transparent) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
+/* Chế độ chọn điểm trên bản đồ MapLibre */
 .cursor-crosshair .maplibregl-canvas {
   cursor: crosshair;
 }
 
-.maplibregl-ctrl-attrib {
-  color: #333;
-}
-
+/* Chế độ in Lệnh điều xe (Print Manifest) */
 @media print {
   aside,
   header,
@@ -223,66 +112,5 @@
   main {
     padding: 0 !important;
     max-width: 100% !important;
-  }
-}
-
-@media (max-width: 1023px) {
-  :is(main, header, dialog)
-    :is([data-slot="button"], [data-slot="input"], [data-slot="select-trigger"], [data-slot="tabs-trigger"], select) {
-    min-height: 44px;
-  }
-  :is(main, header) [data-slot="button"][class*="size-8"] {
-    min-width: 44px;
-  }
-  main button:not([data-slot], .maplibregl-map *) {
-    min-height: 36px;
-  }
-  [data-slot="tabs-list"] {
-    height: auto;
-  }
-}
-@media (max-width: 640px) {
-  [data-stack] {
-    border: 0;
-    background: none;
-    overflow: visible;
-  }
-  [data-stack] :is(table, tbody) {
-    display: block;
-  }
-  [data-stack] thead {
-    display: none;
-  }
-  [data-stack] tr {
-    display: grid;
-    gap: 2px;
-    margin-bottom: 12px;
-    padding: 12px 16px;
-    border: 1px solid var(--border) !important;
-    border-radius: 12px;
-    background: var(--card);
-  }
-  [data-stack] td {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    height: auto;
-    min-height: 32px;
-    padding: 2px 0;
-    text-align: right;
-    white-space: normal;
-  }
-  [data-stack] td:not([data-label]) {
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    text-align: left;
-  }
-  [data-stack] td[data-label]::before {
-    content: attr(data-label);
-    flex: none;
-    color: var(--muted-foreground);
-    font: 400 13px var(--font-sans, inherit);
-    text-align: left;
   }
 }

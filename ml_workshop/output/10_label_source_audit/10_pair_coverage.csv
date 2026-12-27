@@ -1,0 +1,4 @@
+﻿label_a,label_b,buckets_a,buckets_b,same_route_bucket_pairs,routes_in_pairs
+map_estimate,map_api_forecast,7657,2016,0,0
+map_estimate,map_api_live,7657,885,0,0
+map_api_forecast,map_api_live,2016,885,885,3

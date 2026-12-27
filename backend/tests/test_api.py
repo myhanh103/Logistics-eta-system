@@ -1,8 +1,11 @@
+import sys
+import os
 
+# Thêm thư mục gốc vào sys.path
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi.testclient import TestClient
-from logistics.application import create_app
-app = create_app()
+from app.main import app
 
 client = TestClient(app)
 
@@ -10,6 +13,9 @@ def test_health_check():
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "message": "Smart Logs Backend đang hoạt động bình thường"}
+
+# /routes/predict, /routes/update-eta, /routes/compare-ml đã gỡ bỏ (audit 12/2026, pipeline ETA
+# cũ trùng lặp với /routes/compare + /gps/ingest thật đang dùng) — xem app/api/v1/endpoints.py.
 
 
 def test_multistop_endpoint():
@@ -59,9 +65,9 @@ def test_gps_track_endpoint():
 def test_invalid_lat_validation():
     payload = {
         "device_id": "TRUCK_ERR",
-        "lat": 999.0,
+        "lat": 999.0,  # Vĩ độ không hợp lệ (> 90)
         "lng": 106.7009,
         "timestamp": "2026-11-03T14:30:00Z"
     }
     response = client.post("/api/v1/gps/track", json=payload)
-    assert response.status_code == 422
+    assert response.status_code == 422  # Validation Error

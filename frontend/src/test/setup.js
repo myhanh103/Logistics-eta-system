@@ -1,3 +1,4 @@
+// Chạy trước mỗi file test: thêm matcher của jest-dom (toBeInTheDocument, ...)
 import "@testing-library/jest-dom/vitest";
 import { afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";

@@ -1,0 +1,75 @@
+{
+  "input": "06_model_features.csv",
+  "target_test_fraction": 0.2,
+  "bucket_minutes": 15,
+  "source_specific_candidate_cutoffs": {
+    "map_api_forecast": "2026-12-12 14:15:00",
+    "map_api_live": "2026-12-10 07:00:00",
+    "map_estimate": "2026-10-25 20:00:00"
+  },
+  "period_cutoffs": {
+    "estimate_period": "2026-10-25 20:00:00",
+    "tomtom_period": "2026-12-10 07:00:00"
+  },
+  "global_cutoff": "2026-12-08 18:45:00",
+  "primary_protocol": "period",
+  "period_meaning": "Within-period chronological holdout covering all 13 routes and 3 label types; NOT global future evaluation. Same cutoff for TomTom forecast/live. Test ratio may exceed 20%.",
+  "global_meaning": "Strict global chronological holdout using departure_time_full. Test may omit routes and label types.",
+  "feature_schema": {
+    "baseline_features": [
+      "route_id",
+      "osrm_distance_km",
+      "osrm_time_min",
+      "hour",
+      "day_of_week",
+      "is_peak",
+      "is_weekend"
+    ],
+    "engineered_features": [
+      "route_id",
+      "osrm_distance_km",
+      "osrm_time_min",
+      "hour_sin",
+      "hour_cos",
+      "weekday_sin",
+      "weekday_cos",
+      "is_peak",
+      "is_weekend"
+    ],
+    "categorical_features": [
+      "route_id"
+    ],
+    "metadata_columns": [
+      "trip_id",
+      "departure_time_full",
+      "label_type",
+      "data_source",
+      "needs_review",
+      "osrm_route_match_status"
+    ],
+    "target_columns": [
+      "target_eta_min",
+      "target_factor"
+    ],
+    "recommended_factor_target": "target_factor",
+    "eta_target": "target_eta_min",
+    "eta_reconstruction": "predicted_eta_min = osrm_time_min * predicted_factor",
+    "route_encoding": "Fit one-hot on TRAIN only, handle_unknown='ignore'; no ordinal route ID.",
+    "time_rules": {
+      "weekday": "Monday=0, Sunday=6",
+      "hours": "integer 0..23",
+      "peak_hours": "07..09 and 15..19, observed dataset convention"
+    },
+    "scope": "Fixed known routes R1-R13, map proxy labels; OSRM via remains unverified for R4-R13.",
+    "training_rule": "Select X only from one explicit allowlist. Do not include targets, split metadata, QC or source.",
+    "split_rule": "No fitting, averaging, scaling, imputation, or encoder learned here; fit in train after step 07.",
+    "warning": "All labels are estimated/forecast proxy, not measured delivery time; route/source/date confounding persists."
+  },
+  "training_rules": [
+    "Use only one allowlist for X. Choose one y; target_factor or target_eta_min.",
+    "Fit encoder and all learned transforms on TRAIN only. Fit tuning/validation within TRAIN; do not tune with test.",
+    "Compare baseline and engineered features using the same split and same target. Report protocol results separately.",
+    "QC metadata retained, no warning rows removed. No temporal embargo beyond 15-minute buckets.",
+    "Labels are estimates/forecasts. This does not validate real vehicle travel times; forecast issuance time is not separately verified."
+  ]
+}

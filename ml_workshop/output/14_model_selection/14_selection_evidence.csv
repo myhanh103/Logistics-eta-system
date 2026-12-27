@@ -1,0 +1,6 @@
+﻿protocol,label_type,samples,routes,winner,mae_min,pooled_mae_min,reduction_vs_pooled_pct,best_baseline,baseline_mae_min,second_rf,margin_to_second_rf_min,beats_baseline
+global,map_api_forecast,105,3,forecast_only,0.41684958434152336,7.321128122961528,94.30621104643501,baseline_task_route_median,1.8761904761904762,api_only,0.054368011210833234,True
+global,map_api_live,105,3,api_only,1.8487560134120686,7.2573896812731284,74.5258819685186,baseline_task_route_median,4.034285714285714,live_only,0.6389815222120632,True
+period,map_api_forecast,192,3,forecast_only,0.19970828412353633,6.378333352464338,96.86895818879744,baseline_task_route_median,1.5697916666666665,api_only,0.21464865767314176,True
+period,map_api_live,192,3,api_only,0.4524922831400799,6.146715740665006,92.63847065276643,baseline_task_route_median,2.09375,live_only,0.030042314799088143,True
+period,map_estimate,1235,13,estimate_only,0.7615070605985561,0.9316336795300648,18.2611065561009,baseline_task_route_median,1.8825910931174088,pooled_control,0.1701266189315087,True

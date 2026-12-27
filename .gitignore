@@ -1,3 +1,5 @@
+
+# Python
 __pycache__/
 *.pyc
 .venv/
@@ -6,24 +8,28 @@ venv/
 .coverage
 .hypothesis/
 
+# Node.js
 node_modules/
 dist/
 build/
 
+# Secret files
 .env
 .env.*
 !.env.example
 
+# Editor
 .vscode/
 .idea/
 
+# Trạng thái chuyến đi lưu cục bộ (SQLite)
 backend/data/
 
-backend/logistics_ext/
-*.db.lock
+# Tài khoản/đăng nhập (ext auth) lưu cục bộ (SQLite)
+backend/logistics_ext/core/data/
 
+# OSRM: bản đồ và dữ liệu đã tiền xử lý (rất lớn)
 osrm/data/
 
+# Khóa của collect_tomtom.py --live (cron)
 data/raw/tomtom/.live.lock
-
-*.db

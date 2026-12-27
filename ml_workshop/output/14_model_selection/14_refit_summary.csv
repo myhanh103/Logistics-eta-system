@@ -1,0 +1,5 @@
+﻿model,fit_rows,fit_routes,training_label_types,status
+pooled_control,10558,13,map_estimate;map_api_forecast;map_api_live,FROZEN_CANDIDATE_NOT_DEPLOYED
+estimate_only,7657,13,map_estimate,FROZEN_CANDIDATE_NOT_DEPLOYED
+forecast_only,2016,3,map_api_forecast,FROZEN_CANDIDATE_NOT_DEPLOYED
+api_only,2901,3,map_api_forecast;map_api_live,FROZEN_CANDIDATE_NOT_DEPLOYED

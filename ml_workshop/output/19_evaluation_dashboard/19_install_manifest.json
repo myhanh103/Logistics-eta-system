@@ -1,0 +1,20 @@
+{
+  "restore": {
+    "ml_workshop/output/19_evaluation_dashboard/backup/model_info.py": "backend/app/api/v1/model_info.py",
+    "ml_workshop/output/19_evaluation_dashboard/backup/ModelEvaluationPage.jsx": "frontend/src/pages/ModelEvaluationPage.jsx"
+  },
+  "backup_hash": {
+    "ml_workshop/output/19_evaluation_dashboard/backup/model_info.py": "ea1fa544f921ce369b22d372d98432e22533a1800cb4a06c539849b68cc85c87",
+    "ml_workshop/output/19_evaluation_dashboard/backup/ModelEvaluationPage.jsx": "03f95c9df47d164b70a027e2c37f47f6acda532f94a977cbdc4cc5eb8a054730"
+  },
+  "installed": {
+    "backend/app/api/v1/model_info.py": "da56a7ac935a0ccac1c729cd9a92070c5e992b2706d332cd2a7e580e6f7b75af",
+    "frontend/src/pages/ModelEvaluationPage.jsx": "a658f4da1a47eb3f539cd9bb31bf2131327a152f3bdb0d78429ea17518d587e8",
+    "frontend/src/pages/ResearchEvaluation.jsx": "ea11fee81c546d0e7c54e468c06861223d2424c04312bae80143a79aca220d87",
+    "data/eta_research_report_v19.json": "010b3c2f813ee28dec073b8e643daef3614ef339f782753b2f383e459902fe48"
+  },
+  "added": [
+    "frontend/src/pages/ResearchEvaluation.jsx",
+    "data/eta_research_report_v19.json"
+  ]
+}

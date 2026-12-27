@@ -1,4 +1,8 @@
-import sys, warnings
+"""So sánh các thuật toán cho hệ số kẹt xe (ETA = OSRM x hệ số) trên đúng dữ liệu huấn luyện của nhóm.
+Chạy từ gốc repo: python scripts/compare_eta_models.py  (không sửa dữ liệu/mô hình gốc; cần pandas, scikit-learn).
+In MAE (phút) theo chia thời gian của nhóm và leave-one-route-out, cùng kiểm tra khoảng tin cậy.
+"""
+import sys, warnings, json
 warnings.filterwarnings("ignore")
 from pathlib import Path as _P
 R = sys.argv[1] if len(sys.argv) > 1 else str(_P(__file__).resolve().parents[1]); sys.path.insert(0, R)
@@ -58,11 +62,12 @@ run("Hang so (ratio trung vi)", Const)
 print("\nMAE phut: (time-split | LORO tung tuyen)")
 for k,v in out.items(): print(f"{k:28s}", v)
 
+# ---- Do bat dinh: khoang tin cay (conformal) cho ETA ----
 print("\n=== Khoang tin cay ETA ===")
 n=len(tr); cal=tr[int(n*0.75):]; fit=tr[:int(n*0.75)]
 m=RandomForestRegressor(n_estimators=300,min_samples_leaf=3,random_state=42,n_jobs=-1).fit(Xa.iloc[fit],ya[fit])
 def pred(idx): return np.clip(m.predict(Xa.iloc[idx]),0.5,8)*refa[idx]
-pc=pred(cal); rel=(acta[cal]-pc)/pc
+pc=pred(cal); rel=(acta[cal]-pc)/pc          # sai so tuong doi co dau
 pt=pred(te); ea=(acta[te]-pt)
 mae=np.abs(ea).mean()
 for cov in (0.8,0.9):
@@ -72,10 +77,11 @@ for cov in (0.8,0.9):
     k=np.quantile(np.abs(acta[cal]-pc),cov); ins=(np.abs(ea)<=k).mean()
     print(f"  khoang +-hang so {k:.1f} phut (phan vi cua |sai so|): coverage {ins:.3f}")
 print("MAE model tren calib/test:", round(np.abs(acta[cal]-pc).mean(),2), round(mae,2))
+# xac suat tre voi deadline phan thuc: deadline = actual + k
 rng=np.random.default_rng(0)
 for k in (-3,-1,1,3,5):
-    d=acta[te]+k
-    late=(acta[te]>d)
+    d=acta[te]+k                       # ETA thuc 'thua' deadline neu k<0 -> tre
+    late=(acta[te]>d)                  # luon False voi k>=0
 print("(danh gia canh bao tre chi lam duoc tren GPS replay, xem eval_delay_warning.py)")
 print("rel err stats cal:", np.round(np.quantile(rel,[.05,.25,.5,.75,.95]),3))
 print("test err/pred by ratio bucket:")
@@ -83,6 +89,7 @@ b=pd.cut(pt, [0,5,10,20,40,200]); print(pd.DataFrame({"b":b,"abs":np.abs(ea),"re
 
 print("\n=== Hieu chuan theo thoi gian (rolling-origin) ===")
 mk=models["RF (hien tai)"]
+# residual ngoai-mau: chia train thanh 6 khoi theo thoi gian; du doan khoi k bang model huan luyen tren khoi <k
 blocks=np.array_split(tr,6); rel_oot=[]
 for k in range(2,6):
     fi=np.concatenate(blocks[:k]); mm=mk().fit(Xa.iloc[fi],ya[fi]); idx=blocks[k]
@@ -95,7 +102,9 @@ for cov in (0.8,0.9,0.95):
     ins=((acta[te]>=pt*(1+lo))&(acta[te]<=pt*(1+hi))).mean()
     print(f"{int(cov*100)}%: coverage test = {ins:.3f}; khoang tuong doi [{lo:+.2f},{hi:+.2f}]")
 hi90=np.quantile(rel_oot,0.9); print("q90 sai so tuong doi (ETA thuc te vuot ETA tối đa):", round(hi90,3))
+# xac suat 'se tre' voi deadline: P(actual > deadline) bang phan phoi kinh nghiem
 def p_late(eta, slack_min):
+    # slack = deadline - now - eta (phut). Tre neu sai so > slack
     return float((rel_oot*eta > slack_min).mean())
 errs=[];
 for s in (-2,0,2,5,10): print("eta=15, slack",s,"-> P(tre)=",round(p_late(15,s),3))

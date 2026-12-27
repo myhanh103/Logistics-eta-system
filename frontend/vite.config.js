@@ -14,6 +14,9 @@ export default defineConfig({
     },
   },
   build: {
+    // Các trang (trừ AuthPage) được tải theo nhu cầu qua React.lazy (code-splitting theo route).
+    // Chunk bản đồ (maplibre-gl + OpenGisMap) vẫn lớn hơn mặc định 500kB nhưng chỉ tải khi người
+    // dùng thực sự mở trang có bản đồ, không chặn lần tải trang đầu tiên -> nới ngưỡng cảnh báo.
     chunkSizeWarningLimit: 1200,
   },
   test: {

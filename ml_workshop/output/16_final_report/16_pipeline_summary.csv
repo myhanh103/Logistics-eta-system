@@ -1,0 +1,17 @@
+﻿step,stage,result,pass_checks,warn_checks,status
+01,Hiểu dữ liệu,"Khảo sát nguồn, cột, kiểu dữ liệu, tuyến và thời gian.",,,COMPLETE_FOR_SUBMISSION
+02,Kiểm tra chất lượng,"Kiểm tra trùng lặp, thiếu, giá trị bất thường và nguồn nhãn.",,,COMPLETE_FOR_SUBMISSION
+03,Làm sạch,"Giữ 10,558 dòng; bỏ 6 cột thời tiết không sử dụng.",,,COMPLETE_FOR_SUBMISSION
+04,Kiểm định,"Đạt kiểm định cấu trúc; giữ cảnh báo nghiệp vụ, không tự sửa nhãn.",17.0,7.0,COMPLETE_FOR_SUBMISSION
+05,EDA,"Phân tích phân bố ETA, tuyến, thời gian, khác biệt nguồn và độ phủ.",,,COMPLETE_FOR_SUBMISSION
+06,Tạo đặc trưng,"7 đặc trưng cơ bản, 9 đặc trưng chu kỳ; loại target và metadata khỏi X.",14.0,0.0,COMPLETE_FOR_SUBMISSION
+07,Chia dữ liệu,"Hai giao thức thời gian period và global, không trộn các tập.",23.0,0.0,COMPLETE_FOR_SUBMISSION
+08,Huấn luyện ban đầu,"Random Forest và baseline, chỉ fit train.",40.0,0.0,COMPLETE_FOR_SUBMISSION
+09,Đánh giá ban đầu,Lưu dự đoán và chỉ số test lịch sử trước khi cải tiến.,32.0,0.0,COMPLETE_FOR_SUBMISSION
+10,Kiểm toán nguồn nhãn,"Tách tính chất Map Estimate, TomTom Forecast, TomTom Live.",14.0,7.0,COMPLETE_FOR_SUBMISSION
+11,Rà soát tuyến,"7,196 mẫu cần đối soát; không tự động xóa hoặc sửa.",14.0,9.0,COMPLETE_FOR_SUBMISSION
+12,Cải tiến dữ liệu,"Tạo các chính sách chọn nguồn, cân bằng nguồn và trọng số QC trên dev fit.",52.0,2.0,COMPLETE_FOR_SUBMISSION
+13,Huấn luyện lại,So sánh chính sách cùng tập validation theo từng nguồn.,220.0,0.0,COMPLETE_FOR_SUBMISSION
+14,Chọn và đóng băng,"Chọn mô hình theo tác vụ, refit toàn bộ dữ liệu lịch sử; chưa triển khai.",96.0,0.0,COMPLETE_FOR_SUBMISSION
+15,Tổng hợp đánh giá,"Tái tính chỉ số từ dự đoán đã lưu, không dự đoán mới; test mới chưa có.",180.0,0.0,COMPLETE_FOR_SUBMISSION
+16,Báo cáo cuối,"Tổng hợp minh chứng, biểu đồ, giới hạn và hướng phát triển.",,,COMPLETE_FOR_SUBMISSION

@@ -1,0 +1,60 @@
+{
+  "stage": "EXPERIMENTAL_DEMO_ONLY",
+  "sklearn": "1.9.1",
+  "historical_rows": 10558,
+  "frozen_at_utc": "2026-12-27T08:50:30.221005+00:00",
+  "features": [
+    "route_id",
+    "osrm_distance_km",
+    "osrm_time_min",
+    "hour",
+    "day_of_week",
+    "is_peak",
+    "is_weekend"
+  ],
+  "tasks": {
+    "map_estimate": {
+      "model": "estimate_only",
+      "supported_routes": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "R9",
+        "R10",
+        "R11",
+        "R12",
+        "R13"
+      ]
+    },
+    "map_api_forecast": {
+      "model": "forecast_only",
+      "supported_routes": [
+        "R1",
+        "R2",
+        "R3"
+      ]
+    },
+    "map_api_live": {
+      "model": "api_only",
+      "supported_routes": [
+        "R1",
+        "R2",
+        "R3"
+      ]
+    }
+  },
+  "artifact_sha256": {
+    "estimate_only.joblib": "6b4f121b13df8c09af3dc1a2729a17e7b4de3012c3d2d9a52b7a0acbac4c8f44",
+    "forecast_only.joblib": "539f2f5b0a4ff86c3c96338c6b74a00e622769ced5044d78e3a01f510664b353",
+    "api_only.joblib": "296f216ac5722321fed123e83da289fa0f000f631c0df31ff5890ac3bf4f663e",
+    "14_frozen_route_reference.csv": "8df7f34c8938186823221094e05f18d7693a1ca867ba1b622865024d1fc84247",
+    "15_same_validation_comparison.csv": "45d5a304afaeea81e46c5ae65498ee0b6ee6323e9e92e0eaf87b3df668b6238c"
+  },
+  "independent_test": "NOT_EVALUATED",
+  "measured_vehicle_test": "NOT_AVAILABLE"
+}

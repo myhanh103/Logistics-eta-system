@@ -1,0 +1,150 @@
+{
+  "stage": "FROZEN_PENDING_NEW_HOLDOUT",
+  "frozen_at_utc": "2026-12-27T08:50:30.221005+00:00",
+  "latest_historical_departure_local": "2026-12-13 23:45:00",
+  "historical_rows": 10558,
+  "historical_scope": "all previously seen 06 data, including old test; no score on historical data",
+  "tasks": {
+    "map_estimate": {
+      "model": "estimate_only",
+      "artifact": "frozen_models/estimate_only.joblib",
+      "supported_routes": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "R9",
+        "R10",
+        "R11",
+        "R12",
+        "R13"
+      ]
+    },
+    "map_api_forecast": {
+      "model": "forecast_only",
+      "artifact": "frozen_models/forecast_only.joblib",
+      "supported_routes": [
+        "R1",
+        "R2",
+        "R3"
+      ]
+    },
+    "map_api_live": {
+      "model": "api_only",
+      "artifact": "frozen_models/api_only.joblib",
+      "supported_routes": [
+        "R1",
+        "R2",
+        "R3"
+      ]
+    }
+  },
+  "control_artifact": "frozen_models/pooled_control.joblib",
+  "features": [
+    "route_id",
+    "osrm_distance_km",
+    "osrm_time_min",
+    "hour",
+    "day_of_week",
+    "is_peak",
+    "is_weekend"
+  ],
+  "target": "target_factor",
+  "rf_params": {
+    "n_estimators": 200,
+    "max_depth": 12,
+    "min_samples_leaf": 5,
+    "max_features": 1.0,
+    "random_state": 42,
+    "n_jobs": 2
+  },
+  "eta_reconstruction": "factor_prediction * osrm_time_min",
+  "time_zone": "Asia/Ho_Chi_Minh",
+  "time_rules": {
+    "weekday": "Monday=0",
+    "peak_hours": "07..09 and 15..19",
+    "hour": "integer 0..23"
+  },
+  "scope": "Map proxy tasks only. Explicit task selection before label observation. No actual-vehicle label model or automatic fallback.",
+  "holdout_rule": "New unique trip IDs, departures and label collection after frozen_at_utc and after historical period; same fixed routes/geometry/transport mode and matching label collection process. Record evidence. Forecast lead 6-13 days as historical; Live at departure; estimate at time of departure. Do not mix measured vehicle labels with proxies.",
+  "collection_goal": "At least 7 distinct local days including weekdays and weekend; at least 28 samples per supported route per task, covering peak and off-peak. Report insufficient coverage rather than dropping difficult rows.",
+  "evaluation_rule": "Compare frozen task model, pooled RF, OSRM and task median on exactly the same eligible new rows. Unweighted MAE minutes by task, route and overall only where justified. No tuning after viewing holdout.",
+  "geometry_status": "Reference geometry still unverified; verify same intended route and retain evidence, not silent changes to feature definition.",
+  "holdout_template_columns": [
+    "trip_id",
+    "route_id",
+    "label_type",
+    "departure_time_full",
+    "collected_at_utc",
+    "target_eta_min",
+    "travel_mode",
+    "route_geometry_evidence",
+    "raw_evidence_ref"
+  ],
+  "model_sha256": {
+    "frozen_models/pooled_control.joblib": "92fb545a0e39eea1bbafaffd92151d1a117ed92d1a223d645e0acbde8c365fb0",
+    "frozen_models/estimate_only.joblib": "6b4f121b13df8c09af3dc1a2729a17e7b4de3012c3d2d9a52b7a0acbac4c8f44",
+    "frozen_models/forecast_only.joblib": "539f2f5b0a4ff86c3c96338c6b74a00e622769ced5044d78e3a01f510664b353",
+    "frozen_models/api_only.joblib": "296f216ac5722321fed123e83da289fa0f000f631c0df31ff5890ac3bf4f663e"
+  },
+  "frozen_auxiliary_sha256": {
+    "14_selection_evidence.csv": "90ce0b5508d7b2cc6ae7e43335214b3ae24aaa44e411a77256992c09c3ba2b8d",
+    "14_refit_summary.csv": "7bd200cbe4bcad325a77f33e58142e69e5c8f30c897b9b6e878d764339ed4258",
+    "14_selection_checks.csv": "5cf1492e72b3815f48aed60ae0d8cc611b5c5fc431def6ec8b6c6955451d1508",
+    "14_frozen_route_reference.csv": "8df7f34c8938186823221094e05f18d7693a1ca867ba1b622865024d1fc84247",
+    "14_historical_membership.csv": "8a5016f6d3808c4504bf96b1b9ae9551a2da5e51db2d3d36a5d02dcf05e33dc8",
+    "14_baselines.json": "91ff628024a5f68f7a016758e638fe0a0f682daed057b142820d12921fda3092"
+  },
+  "input_sha256": {
+    "06_feature_schema.json": "bc5ae7b25f2875df9986a5de54abbed6a40bdab3a8acc3456c24f650561b7cb9",
+    "07_splits/07_split_checks.csv": "93183299a54c7c760efdbc3c6d03c2d230703ed939ed472bb0061f2a89e0035a",
+    "07_splits/07_split_membership.csv": "a3292765ec9ec5e63627692f3ba2efaf95c3c913006572e8c5b0d98d730835d1",
+    "07_splits/07_test_global.csv": "3055b4fa9a6199ee866f5060035702c8b30d6af81a10de14fd9e3b683709ba86",
+    "07_splits/07_test_period.csv": "e3487b35a945e40a5912db57315ce00e18673dc626e9a036519b51b117307d76",
+    "07_splits/07_train_global.csv": "0042aeab1fafb8409c98b01cab5beb91827250ed48045291ccbf960fe825500d",
+    "07_splits/07_train_period.csv": "790fac909de2466cf2702b33119d559b8f41a97198ce5ea449d5ff9c7b14f285",
+    "11_route_quality_review/11_quality_checks.csv": "fcdaf56b3ffa9e724709f862781009fa893eee4fc4476a3b4f62b48920da87e9",
+    "11_route_quality_review/11_row_quality_flags.csv": "2da12bd7c09ceeeadfb949d8d6a3e65a276d127651dfdfd8dbbcfb8afa9d9c32",
+    "12_data_quality_improvement/12_candidate_manifest.json": "3b461393d8d8ada8a03aa8985c135b0abf4bcd1a1a508863ab8c72f766789885",
+    "12_data_quality_improvement/12_fit_period.csv": "7500c8a8b9246df92b966fa3da21d8b155e8d47c7e468fc7b7f67d9d819b0445",
+    "12_data_quality_improvement/12_validation_period.csv": "274b7925d4cf1340b3494c0bfa5911980bd297dce1f87e97a79c95878a8a4be2",
+    "12_data_quality_improvement/12_fit_global.csv": "1310b0bc33771a0ebfa16234eff9f7ed87c6b7d314bbe6eb489c8922289dfa65",
+    "12_data_quality_improvement/12_validation_global.csv": "bde7a3efb9e25b5b44b8c2d7f65972a7217818dd2ae0b76faa799b0822b50a5d",
+    "12_data_quality_improvement/12_dev_membership.csv": "d178ab6c2147135ffc220da66aec3daca42bac646904ca28d396df7eed1f719d",
+    "12_data_quality_improvement/12_candidate_fit_weights.csv": "5cf0527f15c3e0f553b1f0d219e8f30b033d93199ebae08521c0c54946077b84",
+    "12_data_quality_improvement/12_candidate_summary.csv": "8877e6bfc0f2944b0db3a63c067384fc108cc61b80be2077eb039f20d2bbf61a",
+    "12_data_quality_improvement/12_dev_source_summary.csv": "a2100e46a3299889d0db1346f2c9ac768ce4db8d91feab75f7ddfd86448db00b",
+    "12_data_quality_improvement/12_candidate_task_coverage.csv": "7e82be7f0d165f755c35c546eaf3e5c18d945c36506c2f9a718e7d1bce68f462",
+    "12_data_quality_improvement/12_quality_checks.csv": "9fab40e9c77ca010a9789e77ed6eb1cdcd62425d639d56472c89f27176e7d43f",
+    "13_retraining_validation/dev_models/period__pooled_control.joblib": "599a517da2c1fea75b0aa3dd536b6ca1b9cf1e9e98d38f0666a37f08ba327f04",
+    "13_retraining_validation/dev_models/period__qc_weighted.joblib": "dd11ee400722dfe32716b6ee55c794b4f06bbc8e1aff88724488a466286cb8c1",
+    "13_retraining_validation/dev_models/period__source_balanced.joblib": "19de378b6c339e4f5058c820c22b7fb5b80120183272b7d557911b67badf278d",
+    "13_retraining_validation/dev_models/period__estimate_only.joblib": "653d836833a0371afb0ba35d50f319d5689ee203c4b5f4fbf312d6e979437948",
+    "13_retraining_validation/dev_models/period__api_only.joblib": "3eb0f77e45fb56624be9a752200bf0c2eb4718e0719227d04672cd4ce918ece0",
+    "13_retraining_validation/dev_models/period__forecast_only.joblib": "da70330092df72e3668bbfe96bf4664407fee37a437f83be69ae9095b772a666",
+    "13_retraining_validation/dev_models/period__live_only.joblib": "b2b3f7642fec65fbddbf1988041162720f59da9942d1d5cdebc4e43db66080f9",
+    "13_retraining_validation/dev_models/global__pooled_control.joblib": "4deb799fa245aea8e8d26bdf31006c325a5835a3f82cbaf0d9e85dbe8c3d53b8",
+    "13_retraining_validation/dev_models/global__qc_weighted.joblib": "8c7f20f23071588097155740550f6251ef09652547644960230a8874b5460a5b",
+    "13_retraining_validation/dev_models/global__source_balanced.joblib": "a594a4fde88b626e0022b6b466e1ee03ab30f1c8d01ab4f56144903f0111c9de",
+    "13_retraining_validation/dev_models/global__api_only.joblib": "3cc309f4e324289ffa0261fad2edfdf52c97141054e394a51d1ce63f98adf508",
+    "13_retraining_validation/dev_models/global__forecast_only.joblib": "311b14d2e697d1a86f8a7d565b3bd010c959868833dfc817f3877cba106720e6",
+    "13_retraining_validation/dev_models/global__live_only.joblib": "c8e4bd7d1cf22b405a01aead848d2a2b66cae127ce60590594c4815d6fae5f47",
+    "13_retraining_validation/13_retraining_manifest.json": "6820bbbfadc61756b77d417cfa2cb1c605d38e3fb7f90361158f8ea0d6712b0a",
+    "13_retraining_validation/13_validation_predictions.csv": "4e7c50b0b3c64b31756248b4a08e42a72528c4d7dde6914ef420f96694f068e6",
+    "13_retraining_validation/13_validation_by_source.csv": "a9890318a9b1cb9f2a9cd59cd0ad1800871875b91749df35b722acaedc72e202",
+    "13_retraining_validation/13_validation_leaders.csv": "70f43b7b29a45c518edeede185815bab68fa0d4d7e6b6810bf2e909302bdcb4f",
+    "13_retraining_validation/13_validation_checks.csv": "9367de738e9820587df6ca1274bf743e6aef5a001fe89688a4f1e4a8ee34e2c6",
+    "06_model_features.csv": "3f3f951ec5c5141a2b67efb6e40e68acc1e0ae76d8acce624625f855644db51e",
+    "11_route_quality_review/11_route_registry.csv": "2e2924edd993d5c42284591c2ff1bee73eaaab35f4c330b57a9a5df14f211dff"
+  },
+  "input_unchanged": true,
+  "future_holdout_evaluated": false,
+  "python": "3.13.3",
+  "sklearn": "1.9.1",
+  "pandas": "3.1.2",
+  "script_sha256": "efbbb4baad144fc270c410950c79d7c29fb5d0591ee6122492ba1b770d4a1b0c"
+}

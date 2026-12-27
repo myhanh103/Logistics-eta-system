@@ -1,0 +1,24 @@
+﻿check,status,note
+unique_ids,PASS,
+clean_feature_id_set,PASS,
+old_review_subset,PASS,
+old_review_matches_feature_flag,PASS,
+feature_identity_and_target,PASS,
+coordinates_valid,PASS,
+distances_and_osrm_time_positive,PASS,
+pair_ids_known,PASS,
+pair_eligibility_parse,PASS,
+recorded_distance_below_straight,WARN,589 | Review coordinate or recorded distance; 10 m tolerance
+distance_gap_gt20,WARN,"3009 | OSRM denominator, not necessarily erroneous"
+snap_gt100,WARN,589 | Review snapped endpoint
+raw_clean_conflict,WARN,245 | Resolve raw/manual-clean provenance
+endpoint_only_geometry,WARN,5890 | No verified via/geometry
+snap_metadata_missing,WARN,"4668 | Unknown snap, not zero"
+paired_distance_gap_gt20,WARN,"64 | Pairs, not rows; mark both trip IDs"
+new_review_from_pair_union,WARN,64 | New IDs; preserve rows
+raw_extra_ok_map_api_live,WARN,3 | Raw OK records absent from merged data; no automatic append
+route_reference_consistent,PASS,
+row_count_and_trip_ids_preserved,PASS,
+target_unchanged,PASS,
+old_review_retained,PASS,
+pair_flags_include_both,PASS,

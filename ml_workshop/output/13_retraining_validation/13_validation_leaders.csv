@@ -1,0 +1,6 @@
+﻿protocol,label_type,samples,routes,best_rf,rf_mae_min,best_baseline,baseline_mae_min,rf_minus_baseline_min,validation_leader,status
+period,map_estimate,1235,13,estimate_only,0.7615070605985561,baseline_task_route_median,1.8825910931174088,-1.1210840325188527,estimate_only,DEVELOPMENT_ONLY_NOT_FINAL
+period,map_api_forecast,192,3,forecast_only,0.19970828412353633,baseline_task_route_median,1.5697916666666665,-1.3700833825431302,forecast_only,DEVELOPMENT_ONLY_NOT_FINAL
+period,map_api_live,192,3,api_only,0.4524922831400799,baseline_task_route_median,2.09375,-1.64125771685992,api_only,DEVELOPMENT_ONLY_NOT_FINAL
+global,map_api_forecast,105,3,forecast_only,0.41684958434152336,baseline_task_route_median,1.8761904761904762,-1.4593408918489528,forecast_only,DEVELOPMENT_ONLY_NOT_FINAL
+global,map_api_live,105,3,api_only,1.8487560134120686,baseline_task_route_median,4.034285714285714,-2.185529700873645,api_only,DEVELOPMENT_ONLY_NOT_FINAL

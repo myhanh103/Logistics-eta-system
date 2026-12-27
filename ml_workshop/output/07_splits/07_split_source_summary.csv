@@ -1,0 +1,13 @@
+﻿protocol,subset,label_type,samples,routes
+period,train,map_api_forecast,948,3
+period,train,map_api_live,708,3
+period,train,map_estimate,6123,13
+period,test,map_api_forecast,1068,3
+period,test,map_api_live,177,3
+period,test,map_estimate,1534,13
+global,train,map_api_forecast,513,3
+global,train,map_api_live,273,3
+global,train,map_estimate,7657,13
+global,test,map_api_forecast,1503,3
+global,test,map_api_live,612,3
+global,test,map_estimate,0,0

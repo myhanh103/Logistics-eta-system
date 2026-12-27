@@ -1,0 +1,123 @@
+{
+  "stage": "development_only",
+  "validation_fraction_per_available_label": 0.2,
+  "bucket_minutes": 15,
+  "original_test_status": "Already inspected in step 09: historical benchmark, not independent final test",
+  "future_evaluation": "Freeze decisions on dev validation; collect a new untouched later holdout for final evaluation",
+  "global_validation_scope": "Only later TomTom rows inside old global train; October is fit only",
+  "period_validation_scope": "Chronology within October and December separately, not strict future prediction",
+  "qc_weight_rule": "0.25 physical impossibility; 0.5 distance/snap/raw-clean/pair conflict; 0.75 endpoint-only; else 1.0; priority in that order. Fixed hypotheses, not probabilities.",
+  "source_weight_rule": "Fit-only count balancing: N/(number of label types * count of label_type). Equal total mass per source.",
+  "excluded_from_X": [
+    "label_type",
+    "data_source",
+    "sample_weight",
+    "QC flags",
+    "target columns",
+    "all other metadata"
+  ],
+  "comparison_rule": "For each label task compare pooled variants and applicable source-only variants on identical validation trip_ids; unweighted MAE in minutes. Do not select by old test.",
+  "no_automatic_corrections": "Keep ETA, OSRM distance/time, original dataset and raw files; do not append unmerged raw or assert route geometry.",
+  "feature_schema": {
+    "baseline_features": [
+      "route_id",
+      "osrm_distance_km",
+      "osrm_time_min",
+      "hour",
+      "day_of_week",
+      "is_peak",
+      "is_weekend"
+    ],
+    "engineered_features": [
+      "route_id",
+      "osrm_distance_km",
+      "osrm_time_min",
+      "hour_sin",
+      "hour_cos",
+      "weekday_sin",
+      "weekday_cos",
+      "is_peak",
+      "is_weekend"
+    ],
+    "categorical_features": [
+      "route_id"
+    ],
+    "metadata_columns": [
+      "trip_id",
+      "departure_time_full",
+      "label_type",
+      "data_source",
+      "needs_review",
+      "osrm_route_match_status"
+    ],
+    "target_columns": [
+      "target_eta_min",
+      "target_factor"
+    ],
+    "recommended_factor_target": "target_factor",
+    "eta_target": "target_eta_min",
+    "eta_reconstruction": "predicted_eta_min = osrm_time_min * predicted_factor",
+    "route_encoding": "Fit one-hot on TRAIN only, handle_unknown='ignore'; no ordinal route ID.",
+    "time_rules": {
+      "weekday": "Monday=0, Sunday=6",
+      "hours": "integer 0..23",
+      "peak_hours": "07..09 and 15..19, observed dataset convention"
+    },
+    "scope": "Fixed known routes R1-R13, map proxy labels; OSRM via remains unverified for R4-R13.",
+    "training_rule": "Select X only from one explicit allowlist. Do not include targets, split metadata, QC or source.",
+    "split_rule": "No fitting, averaging, scaling, imputation, or encoder learned here; fit in train after step 07.",
+    "warning": "All labels are estimated/forecast proxy, not measured delivery time; route/source/date confounding persists."
+  },
+  "candidates": {
+    "pooled_control": [
+      "map_estimate",
+      "map_api_forecast",
+      "map_api_live"
+    ],
+    "qc_weighted": [
+      "map_estimate",
+      "map_api_forecast",
+      "map_api_live"
+    ],
+    "source_balanced": [
+      "map_estimate",
+      "map_api_forecast",
+      "map_api_live"
+    ],
+    "estimate_only": [
+      "map_estimate"
+    ],
+    "api_only": [
+      "map_api_forecast",
+      "map_api_live"
+    ],
+    "forecast_only": [
+      "map_api_forecast"
+    ],
+    "live_only": [
+      "map_api_live"
+    ]
+  },
+  "inner_cutoffs": {
+    "period": {
+      "estimate": "2026-10-20 20:00:00",
+      "tomtom_shared": "2026-12-09 15:00:00"
+    },
+    "global": {
+      "estimate": null,
+      "tomtom_shared": "2026-12-08 10:00:00"
+    }
+  },
+  "input_sha256": {
+    "06_feature_schema.json": "bc5ae7b25f2875df9986a5de54abbed6a40bdab3a8acc3456c24f650561b7cb9",
+    "07_splits\\07_split_membership.csv": "a3292765ec9ec5e63627692f3ba2efaf95c3c913006572e8c5b0d98d730835d1",
+    "07_splits\\07_split_checks.csv": "93183299a54c7c760efdbc3c6d03c2d230703ed939ed472bb0061f2a89e0035a",
+    "11_route_quality_review\\11_row_quality_flags.csv": "2da12bd7c09ceeeadfb949d8d6a3e65a276d127651dfdfd8dbbcfb8afa9d9c32",
+    "11_route_quality_review\\11_quality_checks.csv": "fcdaf56b3ffa9e724709f862781009fa893eee4fc4476a3b4f62b48920da87e9",
+    "07_splits\\07_train_period.csv": "790fac909de2466cf2702b33119d559b8f41a97198ce5ea449d5ff9c7b14f285",
+    "07_splits\\07_train_global.csv": "0042aeab1fafb8409c98b01cab5beb91827250ed48045291ccbf960fe825500d",
+    "07_splits\\07_test_period.csv": "e3487b35a945e40a5912db57315ce00e18673dc626e9a036519b51b117307d76",
+    "07_splits\\07_test_global.csv": "3055b4fa9a6199ee866f5060035702c8b30d6af81a10de14fd9e3b683709ba86"
+  },
+  "inputs_unchanged": true
+}
