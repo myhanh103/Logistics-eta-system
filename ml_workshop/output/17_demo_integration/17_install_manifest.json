@@ -1,0 +1,33 @@
+{
+  "stage": "DEMO_INSTALLED_NOT_PRODUCTION",
+  "installed_at_utc": "2026-12-27T11:06:02.922487+00:00",
+  "backup_to_original": {
+    "ml_workshop/output/17_demo_integration/backup/app_main.py": "backend/app/main.py",
+    "ml_workshop/output/17_demo_integration/backup/ModelEvaluationPage.jsx": "frontend/src/pages/ModelEvaluationPage.jsx"
+  },
+  "backup_sha256": {
+    "ml_workshop/output/17_demo_integration/backup/app_main.py": "fe0ec49747aeaa13ac933a8527882d67d1001d2341d6fa29859258c32e3ba2f8",
+    "ml_workshop/output/17_demo_integration/backup/ModelEvaluationPage.jsx": "d94a583597ed8d38e76f057af5d96e572e15140f62967899ee5df2c190732c12"
+  },
+  "installed_sha256": {
+    "backend/app/main.py": "a71eca050c614f462d891a319748d0bf2bac3587892ce08733828c19aa7ee24c",
+    "frontend/src/pages/ModelEvaluationPage.jsx": "03f95c9df47d164b70a027e2c37f47f6acda532f94a977cbdc4cc5eb8a054730",
+    "backend/app/api/v1/eta_demo.py": "4cda4472763bdd268e5a06ea23c7c28e41bf25af927601c58e76f35b68571ef3",
+    "eta_model/models/eta_demo_v17/estimate_only.joblib": "6b4f121b13df8c09af3dc1a2729a17e7b4de3012c3d2d9a52b7a0acbac4c8f44",
+    "eta_model/models/eta_demo_v17/forecast_only.joblib": "539f2f5b0a4ff86c3c96338c6b74a00e622769ced5044d78e3a01f510664b353",
+    "eta_model/models/eta_demo_v17/api_only.joblib": "296f216ac5722321fed123e83da289fa0f000f631c0df31ff5890ac3bf4f663e",
+    "eta_model/models/eta_demo_v17/14_frozen_route_reference.csv": "8df7f34c8938186823221094e05f18d7693a1ca867ba1b622865024d1fc84247",
+    "eta_model/models/eta_demo_v17/15_same_validation_comparison.csv": "45d5a304afaeea81e46c5ae65498ee0b6ee6323e9e92e0eaf87b3df668b6238c",
+    "eta_model/models/eta_demo_v17/demo_manifest.json": "3f2eef023af3c5a9c23605d1b1ddeeecd9faa99dad13543ae50b1df85a93c974"
+  },
+  "added_files": [
+    "backend/app/api/v1/eta_demo.py",
+    "eta_model/models/eta_demo_v17/estimate_only.joblib",
+    "eta_model/models/eta_demo_v17/forecast_only.joblib",
+    "eta_model/models/eta_demo_v17/api_only.joblib",
+    "eta_model/models/eta_demo_v17/14_frozen_route_reference.csv",
+    "eta_model/models/eta_demo_v17/15_same_validation_comparison.csv",
+    "eta_model/models/eta_demo_v17/demo_manifest.json"
+  ],
+  "legacy_model_overwritten": false
+}

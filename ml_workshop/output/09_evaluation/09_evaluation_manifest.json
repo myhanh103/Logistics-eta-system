@@ -1,0 +1,22 @@
+{
+  "training_manifest_sha256": "68f41018d2be401c533f8afea4e09898119fc70dd71012903051a2de2bb9ece0",
+  "test_files_sha256": {
+    "period": "e3487b35a945e40a5912db57315ce00e18673dc626e9a036519b51b117307d76",
+    "global": "3055b4fa9a6199ee866f5060035702c8b30d6af81a10de14fd9e3b683709ba86"
+  },
+  "protocols": [
+    "period",
+    "global"
+  ],
+  "models": [
+    "baseline_osrm",
+    "baseline_route_mean",
+    "rf_basic_direct",
+    "rf_basic_factor",
+    "rf_cyclical_direct",
+    "rf_cyclical_factor"
+  ],
+  "metric_reference": "target_eta_min: estimated/forecast map time, NOT measured vehicle ETA",
+  "bias_convention": "prediction minus map label; positive = overestimation",
+  "rule": "No refit or test-based tuning. Report each holdout separately. Group metrics descriptive."
+}

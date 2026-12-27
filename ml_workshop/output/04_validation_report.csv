@@ -1,0 +1,25 @@
+﻿check,status,issue_count,detail
+required_values_missing,PASS,0,So dong thieu it nhat mot cot bat buoc.
+expected_routes,PASS,0,So ma tuyen thieu hoac thua so voi R1-R13.
+row_count_changed,PASS,0,So dong chenhlech so voi du lieu goc.
+trip_id_duplicate,PASS,0,So dong co trip_id trung.
+entire_row_duplicate,PASS,0,So dong trung hoan toan.
+trip_ids_changed,PASS,0,So ID thieu hoac them so voi du lieu goc.
+original_values_changed,PASS,0,"So dong thay doi nhan, tham chieu, nguon, toa do, co QC hoac thoi diem."
+invalid_positive_numbers,PASS,0,"So dong co thoi gian/khoang cach khong duong, thieu hoac vo han."
+unparseable_departure_time,PASS,0,So dong khong doc duoc ngay gio.
+duplicate_route_time_label,PASS,0,So dong trung khoa tuyen + thoi diem + loai nhan.
+time_fields_inconsistent,PASS,0,"So dong co ngay/gio/thu/cuoi tuan khong khop, hoac is_peak khong nhi phan."
+hour_slot_peak_inconsistent,PASS,0,So khung gio co nhieu quy uoc time_slot/is_peak; khong xac minh quy uoc goc.
+source_label_mismatch,PASS,0,So dong co data_source khong phu hop label_type.
+coordinate_out_of_range,PASS,0,"So dong co toa do thieu, vo han hoac ngoai mien."
+route_reference_inconsistent,PASS,0,So tuyen co nhieu toa do hoac tham chieu OSRM.
+raw_distance_below_straight,WARN,589,So dong khoang cach ghi nhan ngan hon duong chim bay (dung sai 10 m).
+osrm_distance_below_straight,PASS,0,So dong OSRM ngan hon duong chim bay (dung sai 10 m).
+distance_deviation_gt20_osrm_denominator,WARN,3009,So dong |distance_km - osrm_distance_km| / osrm_distance_km > 20%.
+deviation_not_in_existing_flag,WARN,653,So dong vuot nguong theo cong thuc nay nhung chua co co cu; quy tac co the khac.
+endpoint_only_osrm,WARN,5890,So dong chua xac minh via/hinh hoc tuyen OSRM.
+manual_map_range_missing_or_invalid,WARN,2,So dong map_estimate khong co khoang hop le.
+label_outside_manual_range,WARN,81,So dong nhan nam ngoai khoang map_estimate hop le.
+feature_equals_target,WARN,10558,est_time_min bang nhan actual_travel_time: khong dung lam feature. Can kiem tra cac cot hau nghiem khac o buoc 06.
+unknown_ids_in_prior_review,PASS,0,So ID doi soat buoc 03 khong ton tai trong ban sach.

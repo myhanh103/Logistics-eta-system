@@ -1,0 +1,12 @@
+{
+  "input_sha256": {
+    "03_trips_cleaned.csv": "f4f0b73a8a75f3b243cc16bab0e5b377f080067683ada7e366bf3d9542eeccea",
+    "06_model_features.csv": "3f3f951ec5c5141a2b67efb6e40e68acc1e0ae76d8acce624625f855644db51e",
+    "07_splits/07_split_membership.csv": "a3292765ec9ec5e63627692f3ba2efaf95c3c913006572e8c5b0d98d730835d1"
+  },
+  "inputs_unchanged": true,
+  "analysis_only": true,
+  "old_holdouts_already_observed": true,
+  "matching_rule": "same route and 15-min departure bucket; eligible if <=60 seconds, same endpoints/mode; geometry and issue time unverified",
+  "arrival_rule": "clock-only modulo 24 hours, not a new target"
+}

@@ -1,0 +1,228 @@
+{
+  "protocols": [
+    "period",
+    "global"
+  ],
+  "rf_params": {
+    "n_estimators": 200,
+    "max_depth": 12,
+    "min_samples_leaf": 5,
+    "max_features": 1.0,
+    "random_state": 42,
+    "n_jobs": 2
+  },
+  "versions": {
+    "python": "3.13.3",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "joblib": "1.6.0"
+  },
+  "train_files_sha256": {
+    "period": "790fac909de2466cf2702b33119d559b8f41a97198ce5ea449d5ff9c7b14f285",
+    "global": "0042aeab1fafb8409c98b01cab5beb91827250ed48045291ccbf960fe825500d"
+  },
+  "split_manifest_sha256": "89b232d4b1316a4a4c7d717a58f7fef72b986339a72e380a31e0d2797a6fd218",
+  "split_membership_sha256": "a3292765ec9ec5e63627692f3ba2efaf95c3c913006572e8c5b0d98d730835d1",
+  "feature_schema": {
+    "baseline_features": [
+      "route_id",
+      "osrm_distance_km",
+      "osrm_time_min",
+      "hour",
+      "day_of_week",
+      "is_peak",
+      "is_weekend"
+    ],
+    "engineered_features": [
+      "route_id",
+      "osrm_distance_km",
+      "osrm_time_min",
+      "hour_sin",
+      "hour_cos",
+      "weekday_sin",
+      "weekday_cos",
+      "is_peak",
+      "is_weekend"
+    ],
+    "categorical_features": [
+      "route_id"
+    ],
+    "metadata_columns": [
+      "trip_id",
+      "departure_time_full",
+      "label_type",
+      "data_source",
+      "needs_review",
+      "osrm_route_match_status"
+    ],
+    "target_columns": [
+      "target_eta_min",
+      "target_factor"
+    ],
+    "recommended_factor_target": "target_factor",
+    "eta_target": "target_eta_min",
+    "eta_reconstruction": "predicted_eta_min = osrm_time_min * predicted_factor",
+    "route_encoding": "Fit one-hot on TRAIN only, handle_unknown='ignore'; no ordinal route ID.",
+    "time_rules": {
+      "weekday": "Monday=0, Sunday=6",
+      "hours": "integer 0..23",
+      "peak_hours": "07..09 and 15..19, observed dataset convention"
+    },
+    "scope": "Fixed known routes R1-R13, map proxy labels; OSRM via remains unverified for R4-R13.",
+    "training_rule": "Select X only from one explicit allowlist. Do not include targets, split metadata, QC or source.",
+    "split_rule": "No fitting, averaging, scaling, imputation, or encoder learned here; fit in train after step 07.",
+    "warning": "All labels are estimated/forecast proxy, not measured delivery time; route/source/date confounding persists."
+  },
+  "models": [
+    {
+      "protocol": "period",
+      "model": "rf_basic_direct",
+      "feature_columns": [
+        "route_id",
+        "osrm_distance_km",
+        "osrm_time_min",
+        "hour",
+        "day_of_week",
+        "is_peak",
+        "is_weekend"
+      ],
+      "target": "target_eta_min",
+      "filename": "08_period_rf_basic_direct.joblib",
+      "encoded_feature_count": 19,
+      "sha256": "5af299f350f6b68afeec652f7c6b9d3e96d5649d5d1424dfd6277ace52dea29f"
+    },
+    {
+      "protocol": "period",
+      "model": "rf_basic_factor",
+      "feature_columns": [
+        "route_id",
+        "osrm_distance_km",
+        "osrm_time_min",
+        "hour",
+        "day_of_week",
+        "is_peak",
+        "is_weekend"
+      ],
+      "target": "target_factor",
+      "filename": "08_period_rf_basic_factor.joblib",
+      "encoded_feature_count": 19,
+      "sha256": "8b1a3330b874b0cac1b831ceb90f50afa2c3c7f42bfc468ac172929303682e90"
+    },
+    {
+      "protocol": "period",
+      "model": "rf_cyclical_direct",
+      "feature_columns": [
+        "route_id",
+        "osrm_distance_km",
+        "osrm_time_min",
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "is_peak",
+        "is_weekend"
+      ],
+      "target": "target_eta_min",
+      "filename": "08_period_rf_cyclical_direct.joblib",
+      "encoded_feature_count": 21,
+      "sha256": "d639190a0b7127850182bb394fce551fb52f579336c6bd105f1edb2476e7a1f0"
+    },
+    {
+      "protocol": "period",
+      "model": "rf_cyclical_factor",
+      "feature_columns": [
+        "route_id",
+        "osrm_distance_km",
+        "osrm_time_min",
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "is_peak",
+        "is_weekend"
+      ],
+      "target": "target_factor",
+      "filename": "08_period_rf_cyclical_factor.joblib",
+      "encoded_feature_count": 21,
+      "sha256": "ae7021aa0fe7b38585246fd9625207fa5a6d22766a4adf86fa2fe18fe752ffff"
+    },
+    {
+      "protocol": "global",
+      "model": "rf_basic_direct",
+      "feature_columns": [
+        "route_id",
+        "osrm_distance_km",
+        "osrm_time_min",
+        "hour",
+        "day_of_week",
+        "is_peak",
+        "is_weekend"
+      ],
+      "target": "target_eta_min",
+      "filename": "08_global_rf_basic_direct.joblib",
+      "encoded_feature_count": 19,
+      "sha256": "c5e83bbfbf18ba25168780d138f2d86f8a9321c20e6dae4a84347f5324238fc6"
+    },
+    {
+      "protocol": "global",
+      "model": "rf_basic_factor",
+      "feature_columns": [
+        "route_id",
+        "osrm_distance_km",
+        "osrm_time_min",
+        "hour",
+        "day_of_week",
+        "is_peak",
+        "is_weekend"
+      ],
+      "target": "target_factor",
+      "filename": "08_global_rf_basic_factor.joblib",
+      "encoded_feature_count": 19,
+      "sha256": "c129ce0813a027bc82516debc92f8a9ac58ee310407f47fa682bed6cb70f4dea"
+    },
+    {
+      "protocol": "global",
+      "model": "rf_cyclical_direct",
+      "feature_columns": [
+        "route_id",
+        "osrm_distance_km",
+        "osrm_time_min",
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "is_peak",
+        "is_weekend"
+      ],
+      "target": "target_eta_min",
+      "filename": "08_global_rf_cyclical_direct.joblib",
+      "encoded_feature_count": 21,
+      "sha256": "567e03ac1b533f7d44b007e7593948b137afd9fd87fc2f9336ea43b8c1b8502c"
+    },
+    {
+      "protocol": "global",
+      "model": "rf_cyclical_factor",
+      "feature_columns": [
+        "route_id",
+        "osrm_distance_km",
+        "osrm_time_min",
+        "hour_sin",
+        "hour_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "is_peak",
+        "is_weekend"
+      ],
+      "target": "target_factor",
+      "filename": "08_global_rf_cyclical_factor.joblib",
+      "encoded_feature_count": 21,
+      "sha256": "e2879cb746c0e6cc66faebaa8b8ee9c7076ca90deb404a89e034ed40e50b0610"
+    }
+  ],
+  "baseline_file": "08_baselines.json",
+  "baseline_file_sha256": "054fbd9d6108e21481e39c3884ac370e7dc11a92ab8fe966ae3734060ae4a200",
+  "selection_rule": "Fixed hyperparameters; no tuning or model selection using test.",
+  "test_used": false,
+  "warning": "Map proxy labels; training MAE is not generalization; all flagged rows retained."
+}

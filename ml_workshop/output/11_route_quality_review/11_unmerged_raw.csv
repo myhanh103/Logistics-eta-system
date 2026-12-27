@@ -1,0 +1,4 @@
+﻿label_type,route_id,raw_ts_local,raw_fetched_at,raw_eta_min,raw_distance_km,lead_hours
+map_api_live,R1,2026-12-10 21:45:01,2026-12-10T21:45:01+07:00,9.4,4.96,0.0
+map_api_live,R2,2026-12-10 21:45:02,2026-12-10T21:45:02+07:00,11.0,3.9,0.0
+map_api_live,R3,2026-12-10 21:45:02,2026-12-10T21:45:02+07:00,7.6,3.54,0.0

@@ -1,0 +1,115 @@
+﻿route_id,label_type,time_slot,samples,eta_mean_min,speed_proxy_mean_kmh,speed_proxy_min_kmh,speed_proxy_max_kmh,review_rows,route_name
+R1,map_api_forecast,cao_diem_chieu,140,11.6936,25.6168,21.1714,30.2449,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_api_forecast,cao_diem_sang,84,10.5476,28.1688,26.0,31.2,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_api_forecast,dem,168,9.3339,31.756,31.2,31.871,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_api_forecast,sang_som,28,9.5607,31.007,30.2449,31.5319,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_api_forecast,toi,112,9.5839,30.9721,27.7009,31.871,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_api_forecast,trua,140,10.4907,28.2769,26.9455,30.2449,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_api_live,cao_diem_chieu,60,12.4583,24.0322,19.5,28.2286,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_api_live,cao_diem_sang,36,10.9361,27.1466,24.7,29.64,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_api_live,dem,72,9.3417,31.7303,30.875,31.871,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_api_live,sang_som,12,9.6417,30.7457,30.2449,31.2,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_api_live,toi,55,9.6218,30.8495,28.2286,31.871,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_api_live,trua,60,10.6017,27.9878,22.4545,28.7767,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_estimate,cao_diem_chieu,155,18.7742,16.0213,12.35,21.1714,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_estimate,cao_diem_sang,93,15.8065,18.9708,16.4667,24.7,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_estimate,dem,31,13.871,21.3991,21.1714,24.7,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_estimate,sang_som,31,13.1613,22.727,16.4667,24.7,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_estimate,toi,124,15.871,18.8143,16.4667,21.1714,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R1,map_estimate,trua,155,16.0774,18.6236,16.4667,21.1714,0,Tôn Đức Thắng - Nguyễn Hữu Cảnh
+R2,map_api_forecast,cao_diem_chieu,140,16.36,14.2247,10.5556,18.6885,39,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_api_forecast,cao_diem_sang,84,13.4536,17.1055,15.0993,21.1111,6,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_api_forecast,dem,168,10.3399,22.0513,21.7143,22.1359,0,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_api_forecast,sang_som,28,10.8964,20.9434,19.6552,21.7143,0,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_api_forecast,toi,112,11.0812,20.7425,15.7241,22.1359,7,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_api_forecast,trua,140,13.7536,16.6234,15.0993,18.6885,12,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_api_live,cao_diem_chieu,60,22.73,10.3316,7.7027,14.902,39,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_api_live,cao_diem_sang,36,16.0194,14.5376,11.5152,19.4872,6,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_api_live,dem,72,10.3486,22.0332,21.5094,22.1359,0,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_api_live,sang_som,12,10.9417,20.8503,20.0,21.5094,0,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_api_live,toi,55,12.2055,19.2227,13.1792,22.1359,7,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_api_live,trua,60,16.725,13.7817,10.1333,16.2857,12,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_estimate,cao_diem_chieu,155,20.3742,11.5196,7.6,16.2857,155,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_estimate,cao_diem_sang,93,15.3763,14.8819,14.25,16.2857,93,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_estimate,dem,31,14.3871,15.8742,14.25,16.2857,31,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_estimate,sang_som,31,12.8387,17.9143,15.2,19.0,31,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_estimate,toi,124,18.2742,12.5882,10.3636,14.25,124,Hai Bà Trưng -> Điện Biên Phủ
+R2,map_estimate,trua,155,15.8323,14.4545,12.0,16.2857,155,Hai Bà Trưng -> Điện Biên Phủ
+R3,map_api_forecast,cao_diem_chieu,140,8.6507,27.4472,22.7308,30.7013,0,Hầm Thủ Thiêm
+R3,map_api_forecast,cao_diem_sang,84,7.9048,29.9197,28.8293,31.1053,0,Hầm Thủ Thiêm
+R3,map_api_forecast,dem,168,7.4524,31.7259,29.9241,31.9459,0,Hầm Thủ Thiêm
+R3,map_api_forecast,sang_som,28,7.7321,30.5824,29.55,31.52,0,Hầm Thủ Thiêm
+R3,map_api_forecast,toi,112,7.6527,30.9477,26.5618,31.9459,0,Hầm Thủ Thiêm
+R3,map_api_forecast,trua,140,7.8807,30.0036,29.1852,31.1053,0,Hầm Thủ Thiêm
+R3,map_api_live,cao_diem_chieu,60,9.82,24.7919,16.1918,29.1852,0,Hầm Thủ Thiêm
+R3,map_api_live,cao_diem_sang,36,8.5028,28.0115,22.0935,30.3077,0,Hầm Thủ Thiêm
+R3,map_api_live,dem,72,7.5694,31.2401,29.1852,31.52,0,Hầm Thủ Thiêm
+R3,map_api_live,sang_som,12,8.0667,29.3175,28.8293,30.3077,0,Hầm Thủ Thiêm
+R3,map_api_live,toi,55,7.7091,30.695,28.4819,31.52,0,Hầm Thủ Thiêm
+R3,map_api_live,trua,60,8.03,29.4554,25.978,29.9241,0,Hầm Thủ Thiêm
+R3,map_estimate,cao_diem_chieu,155,26.0,9.3805,7.6258,13.1333,155,Hầm Thủ Thiêm
+R3,map_estimate,cao_diem_sang,93,19.3333,12.279,11.82,14.775,93,Hầm Thủ Thiêm
+R3,map_estimate,dem,31,16.0,14.775,14.775,14.775,31,Hầm Thủ Thiêm
+R3,map_estimate,sang_som,31,16.0,14.775,14.775,14.775,31,Hầm Thủ Thiêm
+R3,map_estimate,toi,124,20.9677,11.3289,10.7455,13.1333,124,Hầm Thủ Thiêm
+R3,map_estimate,trua,155,18.8258,12.608,11.82,14.775,155,Hầm Thủ Thiêm
+R4,map_estimate,cao_diem_chieu,155,17.0452,11.0752,8.4818,15.55,155,Ga Bến Thành - Ga Sài Gòn (qua Trương Định)
+R4,map_estimate,cao_diem_sang,93,15.6129,12.0797,9.33,13.3286,93,Ga Bến Thành - Ga Sài Gòn (qua Trương Định)
+R4,map_estimate,dem,31,11.6129,16.2093,13.3286,18.66,31,Ga Bến Thành - Ga Sài Gòn (qua Trương Định)
+R4,map_estimate,sang_som,31,11.7419,16.0086,13.3286,18.66,31,Ga Bến Thành - Ga Sài Gòn (qua Trương Định)
+R4,map_estimate,toi,124,14.2903,13.2862,10.3667,18.66,124,Ga Bến Thành - Ga Sài Gòn (qua Trương Định)
+R4,map_estimate,trua,155,16.5161,11.3969,9.33,15.55,155,Ga Bến Thành - Ga Sài Gòn (qua Trương Định)
+R5,map_estimate,cao_diem_chieu,155,22.4,16.1144,12.7714,19.8667,155,Ga Sài Gòn - Bến Đầm Sen (qua 3 tháng 2)
+R5,map_estimate,cao_diem_sang,93,19.914,18.0227,16.2545,22.35,93,Ga Sài Gòn - Bến Đầm Sen (qua 3 tháng 2)
+R5,map_estimate,dem,31,16.0,22.35,22.35,22.35,31,Ga Sài Gòn - Bến Đầm Sen (qua 3 tháng 2)
+R5,map_estimate,sang_som,31,17.3548,20.6677,19.8667,22.35,31,Ga Sài Gòn - Bến Đầm Sen (qua 3 tháng 2)
+R5,map_estimate,toi,124,19.1774,18.8085,16.2545,22.35,124,Ga Sài Gòn - Bến Đầm Sen (qua 3 tháng 2)
+R5,map_estimate,trua,155,19.8065,18.1235,16.2545,19.8667,155,Ga Sài Gòn - Bến Đầm Sen (qua 3 tháng 2)
+R6,map_estimate,cao_diem_chieu,155,32.6,20.2508,16.32,23.3143,155,Sân bay Tân Sơn Nhất – T2 - Bến xe An Sương (qua Trường Chinh)
+R6,map_estimate,cao_diem_sang,93,27.1613,24.0921,21.76,27.2,93,Sân bay Tân Sơn Nhất – T2 - Bến xe An Sương (qua Trường Chinh)
+R6,map_estimate,dem,31,24.2581,26.93,25.1077,27.2,31,Sân bay Tân Sơn Nhất – T2 - Bến xe An Sương (qua Trường Chinh)
+R6,map_estimate,sang_som,31,25.871,25.2427,25.1077,27.2,31,Sân bay Tân Sơn Nhất – T2 - Bến xe An Sương (qua Trường Chinh)
+R6,map_estimate,toi,124,27.5,23.7954,21.76,25.1077,124,Sân bay Tân Sơn Nhất – T2 - Bến xe An Sương (qua Trường Chinh)
+R6,map_estimate,trua,155,28.4129,23.0119,21.76,25.1077,155,Sân bay Tân Sơn Nhất – T2 - Bến xe An Sương (qua Trường Chinh)
+R7,map_estimate,cao_diem_chieu,155,35.4387,22.6114,19.785,28.2643,155,Bến xe An Sương - AEON Mall Bình Tân (qua QL1A)
+R7,map_estimate,cao_diem_sang,93,33.1613,24.237,19.785,30.4385,93,Bến xe An Sương - AEON Mall Bình Tân (qua QL1A)
+R7,map_estimate,dem,31,28.6452,27.6565,26.38,28.2643,31,Bến xe An Sương - AEON Mall Bình Tân (qua QL1A)
+R7,map_estimate,sang_som,31,31.5806,25.3233,22.6114,30.4385,31,Bến xe An Sương - AEON Mall Bình Tân (qua QL1A)
+R7,map_estimate,toi,124,30.0403,26.456,22.6114,28.2643,124,Bến xe An Sương - AEON Mall Bình Tân (qua QL1A)
+R7,map_estimate,trua,155,35.671,22.3278,17.5867,28.2643,155,Bến xe An Sương - AEON Mall Bình Tân (qua QL1A)
+R8,map_estimate,cao_diem_chieu,155,26.5935,21.2392,18.78,23.475,155,Bến xe Miền Tây - Khu vực chợ Bình Điền (qua cầu An Lạc) tuyến này có trạm thu phí
+R8,map_estimate,cao_diem_sang,93,25.2043,22.3877,21.6692,23.475,93,Bến xe Miền Tây - Khu vực chợ Bình Điền (qua cầu An Lạc) tuyến này có trạm thu phí
+R8,map_estimate,dem,31,22.0,25.6091,25.6091,25.6091,31,Bến xe Miền Tây - Khu vực chợ Bình Điền (qua cầu An Lạc) tuyến này có trạm thu phí
+R8,map_estimate,sang_som,31,24.0,23.475,23.475,23.475,31,Bến xe Miền Tây - Khu vực chợ Bình Điền (qua cầu An Lạc) tuyến này có trạm thu phí
+R8,map_estimate,toi,124,23.5161,23.9993,21.6692,25.6091,124,Bến xe Miền Tây - Khu vực chợ Bình Điền (qua cầu An Lạc) tuyến này có trạm thu phí
+R8,map_estimate,trua,155,25.871,21.8057,20.1214,23.475,155,Bến xe Miền Tây - Khu vực chợ Bình Điền (qua cầu An Lạc) tuyến này có trạm thu phí
+R9,map_estimate,cao_diem_chieu,155,39.7419,28.3554,25.0,32.1429,155,Khu vực chợ Bình Điền - KCX Tân Thuận Logistics (qua đường Nguyễn Văn Linh)
+R9,map_estimate,cao_diem_sang,93,37.3118,30.2851,28.125,32.1429,93,Khu vực chợ Bình Điền - KCX Tân Thuận Logistics (qua đường Nguyễn Văn Linh)
+R9,map_estimate,dem,31,36.9355,30.5876,28.125,32.1429,31,Khu vực chợ Bình Điền - KCX Tân Thuận Logistics (qua đường Nguyễn Văn Linh)
+R9,map_estimate,sang_som,31,37.4194,30.1987,28.125,32.1429,31,Khu vực chợ Bình Điền - KCX Tân Thuận Logistics (qua đường Nguyễn Văn Linh)
+R9,map_estimate,toi,124,39.1532,28.8054,28.125,32.1429,124,Khu vực chợ Bình Điền - KCX Tân Thuận Logistics (qua đường Nguyễn Văn Linh)
+R9,map_estimate,trua,155,39.1613,28.799,28.125,32.1429,155,Khu vực chợ Bình Điền - KCX Tân Thuận Logistics (qua đường Nguyễn Văn Linh)
+R10,map_estimate,cao_diem_chieu,155,28.671,28.5994,17.9467,33.65,155,KCX Tân Thuận - Ga An Phú (qua XLHN/QL52)
+R10,map_estimate,cao_diem_sang,93,25.6667,32.1999,23.0743,36.7091,93,KCX Tân Thuận - Ga An Phú (qua XLHN/QL52)
+R10,map_estimate,dem,31,21.6129,37.4196,36.7091,40.38,31,KCX Tân Thuận - Ga An Phú (qua XLHN/QL52)
+R10,map_estimate,sang_som,31,21.7419,37.1828,36.7091,40.38,31,KCX Tân Thuận - Ga An Phú (qua XLHN/QL52)
+R10,map_estimate,toi,124,24.9516,32.4976,28.8429,36.7091,124,KCX Tân Thuận - Ga An Phú (qua XLHN/QL52)
+R10,map_estimate,trua,155,25.7677,31.4244,28.8429,36.7091,155,KCX Tân Thuận - Ga An Phú (qua XLHN/QL52)
+R11,map_estimate,cao_diem_chieu,155,25.2516,20.9722,17.56,23.9455,155,Ga An Phú - Khu vực INSEE Cát Lái (qua đường Đồng Văn Cống)
+R11,map_estimate,cao_diem_sang,93,23.828,22.1349,20.2615,23.9455,93,Ga An Phú - Khu vực INSEE Cát Lái (qua đường Đồng Văn Cống)
+R11,map_estimate,dem,31,23.6774,22.2818,20.2615,23.9455,31,Ga An Phú - Khu vực INSEE Cát Lái (qua đường Đồng Văn Cống)
+R11,map_estimate,sang_som,31,23.6129,22.3362,21.95,23.9455,31,Ga An Phú - Khu vực INSEE Cát Lái (qua đường Đồng Văn Cống)
+R11,map_estimate,toi,124,23.9194,22.1061,18.8143,23.9455,124,Ga An Phú - Khu vực INSEE Cát Lái (qua đường Đồng Văn Cống)
+R11,map_estimate,trua,155,25.0452,21.1104,18.8143,23.9455,155,Ga An Phú - Khu vực INSEE Cát Lái (qua đường Đồng Văn Cống)
+R12,map_estimate,cao_diem_chieu,155,27.5484,33.1563,25.9029,37.775,155,Khu vực INSEE Cát Lái - Ga Khu Công Nghệ Cao (đường Võ Chí Công)
+R12,map_estimate,cao_diem_sang,93,25.7634,35.2933,32.3786,37.775,93,Khu vực INSEE Cát Lái - Ga Khu Công Nghệ Cao (đường Võ Chí Công)
+R12,map_estimate,dem,31,24.0,37.775,37.775,37.775,31,Khu vực INSEE Cát Lái - Ga Khu Công Nghệ Cao (đường Võ Chí Công)
+R12,map_estimate,sang_som,31,24.5806,36.9314,34.8692,37.775,31,Khu vực INSEE Cát Lái - Ga Khu Công Nghệ Cao (đường Võ Chí Công)
+R12,map_estimate,toi,124,25.5645,35.5568,30.22,37.775,124,Khu vực INSEE Cát Lái - Ga Khu Công Nghệ Cao (đường Võ Chí Công)
+R12,map_estimate,trua,155,25.8323,35.1317,32.3786,37.775,155,Khu vực INSEE Cát Lái - Ga Khu Công Nghệ Cao (đường Võ Chí Công)
+R13,map_estimate,cao_diem_chieu,155,59.7097,22.1093,17.544,23.9236,155,Ga Suối Tiên - Ga Bến Thành (QL52)
+R13,map_estimate,cao_diem_sang,93,56.2366,23.5678,20.2431,26.316,93,Ga Suối Tiên - Ga Bến Thành (QL52)
+R13,map_estimate,dem,31,49.6774,26.5046,26.316,29.24,31,Ga Suối Tiên - Ga Bến Thành (QL52)
+R13,map_estimate,sang_som,31,50.4839,26.0845,23.9236,26.316,31,Ga Suối Tiên - Ga Bến Thành (QL52)
+R13,map_estimate,toi,124,53.8306,24.4896,21.93,26.316,124,Ga Suối Tiên - Ga Bến Thành (QL52)
+R13,map_estimate,trua,155,57.1935,23.049,21.93,23.9236,155,Ga Suối Tiên - Ga Bến Thành (QL52)

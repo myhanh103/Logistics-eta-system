@@ -1,0 +1,4 @@
+﻿label_type,samples,routes,first_time,last_time,median_eta_min,median_factor,review_rows,period_train,period_test,global_train,global_test,travel_mode_values,travel_mode_nonmissing,source_files,percent
+map_estimate,7657,13,2026-10-01 00:00:00,2026-10-31 23:00:00,24.0,2.1957340025094103,7068,6123,1534,7657,0,,0,trips_clean_osrm.csv;trips_data_osrm.csv,72.523205152491
+map_api_forecast,2016,3,2026-12-07 00:00:00,2026-12-13 23:45:00,10.05,1.5557251615716967,0,948,1068,513,1503,car,2016,tomtom_trips.csv,19.09452547831029
+map_api_live,885,3,2026-12-07 20:00:29,2026-12-10 21:30:03,10.3,1.6178736517719567,64,708,177,273,612,car,885,tomtom_live.csv,8.382269369198712

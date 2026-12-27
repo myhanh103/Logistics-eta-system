@@ -1,0 +1,15 @@
+﻿protocol,candidate,fit_rows,fit_routes,weight_sum,effective_n,validation_rows,validation_routes,status
+period,pooled_control,6160,13,6160.0,6160.0,1619,13,READY
+period,qc_weighted,6160,13,4346.0,5607.159269704616,1619,13,READY
+period,source_balanced,6160,13,6160.0,2597.163890483005,1619,13,READY
+period,estimate_only,4888,13,4888.0,4888.0,1235,13,READY
+period,api_only,1272,3,1272.0,1272.0,384,3,READY
+period,forecast_only,756,3,756.0,756.0,192,3,READY
+period,live_only,516,3,516.0,516.0,192,3,READY
+global,pooled_control,8233,13,8233.0,8233.0,210,3,READY
+global,qc_weighted,8233,13,5409.0,7516.5627669482,210,3,READY
+global,source_balanced,8233,13,8232.999999999998,1054.6099537037035,210,3,READY
+global,estimate_only,7657,13,7657.0,7657.0,0,0,NO_VALIDATION_FOR_TASK
+global,api_only,576,3,576.0,576.0,210,3,READY
+global,forecast_only,408,3,408.0,408.0,105,3,READY
+global,live_only,168,3,168.0,168.0,105,3,READY

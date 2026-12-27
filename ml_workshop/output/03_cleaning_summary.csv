@@ -1,0 +1,2 @@
+﻿rows_before,rows_after,rows_removed,columns_before,columns_after,columns_removed,removed_column_names,routes_after,qc_alert_rows,endpoint_only_rows,unique_review_rows,date_corrected,departure_time_corrected,hour_corrected,day_of_week_corrected,is_weekend_corrected
+10558,10558,0,64,58,6,temp_c;humidity_pct;rain_mm_h;is_raining;weather_desc;weather_code,13,3100,5890,7068,0,0,0,0,0

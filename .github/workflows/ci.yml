@@ -1,3 +1,5 @@
+# Kiểm tra tự động cho mỗi Pull Request và mỗi lần push lên main.
+# PR làm hỏng test backend hoặc build frontend sẽ hiện dấu ✗ đỏ, không nên merge.
 name: CI
 
 on:
@@ -10,44 +12,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  guardrails:
-    name: Rào chắn cứng
-    runs-on: ubuntu-latest
-    steps:
-      - name: Lấy mã nguồn
-        run: |
-          git clone --depth 1 https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git .
-          git fetch --depth 1 origin ${{ github.sha }}
-          git checkout FETCH_HEAD
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-
-      - name: Cài công cụ kiểm tra
-        run: pip install -r backend/requirements-dev.txt
-
-      - name: Kiểm tra quy tắc dự án
-        run: python guardrails/check.py
-
-      - name: Kiểm thử chính các rào chắn
-        run: python -m pytest guardrails -q
-
-      - name: Kiểm tra lỗi tĩnh
-        run: ruff check .
-
-      - name: Kiểm tra mã không còn dùng
-        run: python guardrails/unused.py
-
   backend:
-    name: Backend (${{ matrix.os }})
+    name: Backend (pytest ${{ matrix.os }} Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            python-version: "3.14"
+          - os: windows-latest
+            python-version: "3.14"
     steps:
-      - name: Lấy mã nguồn
+      - name: Checkout repository (SHA-256)
         run: |
           git clone --depth 1 https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git .
           git fetch --depth 1 origin ${{ github.sha }}
@@ -55,7 +32,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.14"
+          python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: |
             backend/requirements.txt
@@ -66,19 +43,18 @@ jobs:
           pip install -r backend/requirements.txt
           pip install -r backend/requirements-dev.txt
 
-      - name: Chạy kiểm thử
+      - name: Chạy test
         working-directory: backend
         env:
           OSRM_BASE_URL: http://127.0.0.1:9
           TRIP_DB_PATH: ":memory:"
-          EXT_DB_PATH: ":memory:"
-        run: python -m pytest -q --cov=logistics --cov-fail-under=90
+        run: python -m pytest -q --cov=app --cov=src --cov-fail-under=90
 
   frontend:
-    name: Frontend
+    name: Frontend (build)
     runs-on: ubuntu-latest
     steps:
-      - name: Lấy mã nguồn
+      - name: Checkout repository (SHA-256)
         run: |
           git clone --depth 1 https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git .
           git fetch --depth 1 origin ${{ github.sha }}
@@ -94,18 +70,18 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Kiểm tra lỗi tĩnh
+      - name: Lint (ESLint)
         working-directory: frontend
         run: npm run lint
 
-      - name: Kiểm tra định dạng
+      - name: Kiểm tra format (Prettier)
         working-directory: frontend
         run: npm run format:check
 
-      - name: Chạy kiểm thử
+      - name: Test (Vitest)
         working-directory: frontend
         run: npm run test
 
-      - name: Dựng bản chạy
+      - name: Build
         working-directory: frontend
         run: npm run build

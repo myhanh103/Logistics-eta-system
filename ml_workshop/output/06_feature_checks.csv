@@ -1,0 +1,15 @@
+﻿check,status
+rows_preserved,PASS
+trip_ids_preserved,PASS
+routes_preserved,PASS
+review_count_preserved,PASS
+feature_columns_unique,PASS
+feature_target_metadata_disjoint,PASS
+feature_values_present,PASS
+feature_numeric_finite,PASS
+targets_valid,PASS
+target_eta_preserved,PASS
+eta_reconstructed,PASS
+hour_cycle_unit_norm,PASS
+weekday_cycle_unit_norm,PASS
+no_est_time_min_in_X_or_output,PASS

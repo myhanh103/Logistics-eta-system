@@ -106,3 +106,13 @@ def get_model_uncertainty_min(metrics_path: Path = METRICS_PATH) -> float | None
         return float(mae) if mae is not None else None
     except Exception:
         return None
+
+
+def inspect_eta_prediction(
+    routes: list[dict],
+    departure_time: datetime,
+    path: Path = MODEL_PATH,
+) -> dict:
+    """Return diagnostic metadata for ETA predictions."""
+    _, checks = predict_with_checks(routes, departure_time, path)
+    return checks

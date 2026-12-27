@@ -1,9 +1,31 @@
+"""Đánh giá ETA và cảnh báo nguy cơ trễ hạn trên 30 chuyến GPS mô phỏng (6 kịch bản S01-S06).
+
+Cách làm: phát lại GPS của từng chuyến, cứ mỗi --every giây lấy một ping, gọi ĐÚNG hàm tính ETA của hệ thống
+(`calculate_realtime_eta_and_risk`) với các điểm giao chưa tới, rồi so với thời điểm xe tới điểm kế tiếp THẬT.
+Giờ tới thật lấy từ chính GPS của kịch bản (dòng đầu tiên có phase = delivery/long_stop tại mỗi điểm), vì các
+kịch bản bất thường (dừng lâu, kẹt xe...) làm đổi giờ tới so với `stop_events.csv` của chuyến gốc.
+
+  A. ETA: sai số (phút) giữa ETA dự báo và thời gian tới thật, theo kịch bản và theo khoảng cách thời gian còn lại.
+  B. Cảnh báo với hạn giao THẬT (window_end): ít ca trễ thật nên chỉ mang tính tham khảo.
+  C. Cảnh báo với hạn giao THAY ĐỔI (phân tích độ nhạy): đặt hạn = giờ tới thật + k phút (k<0: thật sự trễ).
+     Đây là kịch bản giả định, dùng để đo precision/recall/F1 và tỉ lệ BỎ SÓT trễ khi dữ liệu thật quá ít ca trễ.
+
+Chạy (từ thư mục gốc repo):
+    python scripts/eval_delay_warning.py --offline          # OSRM tắt: đo đường ETA dự phòng
+    OSRM_BASE_URL=http://localhost:5000 python scripts/eval_delay_warning.py   # OSRM thật: đo đường ML
+Kết quả: docs/report/danh_gia_canh_bao_tre.md và .csv. Cột `source` cho biết ETA lấy từ nguồn nào.
+Lưu ý: GPS mô phỏng dùng hình học tổng hợp (geometry_source=synthetic), không bám đường thật của OSRM.
+"""
+
 from __future__ import annotations
 
 import argparse
 import os
 import sys
 
+# Script in báo cáo tiếng Việt (có dấu) ra stdout. Trên Windows, console mặc định dùng codepage
+# cp1252/charmap (không phải UTF-8) nên print() có thể ném UnicodeEncodeError với ký tự có dấu
+# (vd. "Đ"). Ép stdout/stderr sang UTF-8 ngay từ đầu để chạy nhất quán trên mọi hệ điều hành.
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
@@ -13,15 +35,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VN = timezone(timedelta(hours=7))
-OFFSETS = (-15, -10, -5, -2, 2, 5, 10, 15)
-BUCKETS = ((0, 5), (5, 15), (15, 1e9))
+OFFSETS = (-15, -10, -5, -2, 2, 5, 10, 15)   # phút: hạn = giờ tới thật + k
+BUCKETS = ((0, 5), (5, 15), (15, 1e9))        # khoảng thời gian còn lại tới điểm kế (phút)
 
 
 def parse_args():
-    ap = argparse.ArgumentParser(description="Đánh giá ETA và cảnh báo nguy cơ trễ hạn trên 30 chuyến GPS mô phỏng (6 kịch bản S01-S06).")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--every", type=int, default=60, help="lấy một ping mỗi N giây (mặc định 60)")
     ap.add_argument("--offline", action="store_true", help="đặt OSRM_BASE_URL tới cổng chết để đo đường ETA dự phòng")
-    ap.add_argument("--out", default=str(ROOT / "docs" / "ket-qua"), help="thư mục xuất kết quả")
+    ap.add_argument("--out", default=str(ROOT / "docs" / "report"), help="thư mục xuất kết quả")
     return ap.parse_args()
 
 
@@ -44,28 +66,36 @@ def main():
     args = parse_args()
     if args.offline:
         os.environ["OSRM_BASE_URL"] = "http://127.0.0.1:9"
+        # Cổng chết nên không trả lời. Trước đây chỉ rút ngắn timeout (2s) rồi để mỗi điểm GPS tự
+        # kết nối thật tới cổng chết này — nhưng có môi trường (vd. Windows CI runner) không từ chối
+        # kết nối tới cổng đóng ngay lập tức như Linux, nên dù mỗi lần chờ "chỉ" 2s, nhân với hàng
+        # trăm điểm GPS lấy mẫu (30 chuyến x nhiều ping) vẫn vượt xa thời gian cho phép của test.
+        # Root cause thật sự: không nên tốn thời gian chờ mạng thật cho một lượt gọi CHẮC CHẮN lỗi
+        # (đó là cả mục đích của --offline). Nên chặn hẳn ở tầng gọi OSRM, trả lỗi kết nối ngay lập
+        # tức, không mở socket — vừa đúng với hành vi "OSRM không phản hồi" cần đo, vừa không phụ
+        # thuộc vào tốc độ từ chối kết nối khác nhau giữa các hệ điều hành.
         os.environ.setdefault("OSRM_TIMEOUT_S", "2")
     os.environ.setdefault("OSRM_CACHE_TTL_S", "0")
-    sys.path[:0] = [str(ROOT / "backend"), str(ROOT)]
+    sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "backend" / "src"), str(ROOT)]
     import logging
     logging.disable(logging.CRITICAL)
     import pandas as pd
     import requests
 
     if args.offline:
-        from logistics.features.routing import osrm_cache, route_service
+        from osm.routing import osrm_cache, route_service
 
         def _offline_osrm_get(url, params=None, timeout=10):
             raise requests.exceptions.ConnectionError(
                 "Mô phỏng OSRM không phản hồi (--offline): không mở kết nối mạng thật."
             )
 
+        # route_service.py làm `from osm.routing.osrm_cache import osrm_get`, nên patch cả 2 chỗ:
+        # module gốc (để ai import lại sau này cũng thấy) và tên đã bind sẵn trong route_service.
         osrm_cache.osrm_get = _offline_osrm_get
         route_service.osrm_get = _offline_osrm_get
 
-    from logistics.features.tracking.realtime_eta_service import (
-        AT_RISK_BUFFER_MIN, _delay_risk, calculate_realtime_eta_and_risk,
-    )
+    from app.services.realtime_eta_service import AT_RISK_BUFFER_MIN, _delay_risk, calculate_realtime_eta_and_risk
 
     base = ROOT / "gps_data"
     events = pd.read_csv(base / "simulated" / "stop_events.csv", encoding="utf-8-sig")
@@ -87,7 +117,7 @@ def main():
             first_arrival = {}
             for r in dwell.itertuples():
                 first_arrival.setdefault(int(r.next_stop_seq), vn_time(r.timestamp))
-            keep = []
+            keep = []                                           # chỉ giữ các điểm có giờ tới đo được, theo thứ tự
             for r in trip_stops.itertuples():
                 if int(r.stop_seq) not in first_arrival:
                     break
@@ -97,7 +127,7 @@ def main():
                 continue
             arrivals = [first_arrival[int(q)] for q in trip_stops["stop_seq"]]
             g = g.dropna(subset=["lat", "lon"])
-            g = g[(g.lat != 0) & (g.lon != 0) & (g.lat.abs() <= 90) & (g.lon.abs() <= 180)].copy()
+            g = g[(g.lat != 0) & (g.lon != 0) & (g.lat.abs() <= 90) & (g.lon.abs() <= 180)].copy()  # API từ chối tọa độ rỗng/0/ngoài miền (S06)
             g["t"] = g["timestamp"].map(vn_time)
             g = g.sort_values("t")
             last_taken = None
@@ -119,10 +149,12 @@ def main():
                 actual_min = (arrivals[nxt] - t).total_seconds() / 60.0
                 eta_rows.append({"scenario": scen, "trip": f"{scen}|{trip_id}", "source": res["source"], "eta_min": eta,
                                  "actual_min": actual_min, "err_min": eta - actual_min})
+                # B. hạn thật
                 deadline_real = vn_time(trip_stops.loc[nxt, "delivery_deadline"])
                 late_true = arrivals[nxt] > deadline_real
                 warn_real.append({"scenario": scen, "stop_key": f"{scen}|{trip_id}|{nxt}", "actual_min": actual_min, "true_late": bool(late_true),
                                   "risk": res["delay_risk"]})
+                # C. hạn thay đổi (độ nhạy)
                 for k in OFFSETS:
                     dl = (arrivals[nxt] + timedelta(minutes=k)).isoformat()
                     warn_cf.append({"scenario": scen, "offset": k, "actual_min": actual_min, "true_late": k < 0,

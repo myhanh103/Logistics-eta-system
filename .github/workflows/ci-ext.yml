@@ -1,0 +1,51 @@
+# Kiểm tra phần mở rộng (backend/logistics_ext). File riêng, không sửa ci.yml của hệ thống gốc.
+name: CI-ext
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-ext-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  extension:
+    name: Extension (pytest ${{ matrix.os }} Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.14"
+          - os: windows-latest
+            python-version: "3.14"
+    steps:
+      - name: Checkout repository (SHA-256)
+        run: |
+          git clone --depth 1 https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git .
+          git fetch --depth 1 origin ${{ github.sha }}
+          git checkout FETCH_HEAD
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+
+      - name: Cài thư viện
+        run: |
+          pip install -r backend/requirements.txt
+          pip install -r backend/requirements-dev.txt
+
+      - name: Chạy test phần mở rộng
+        working-directory: backend
+        env:
+          OSRM_BASE_URL: http://127.0.0.1:9
+          TRIP_DB_PATH: ":memory:"
+          EXT_DB_PATH: ":memory:"
+        run: python -m pytest tests_ext -q -c pytest_ext.ini --cov=logistics_ext --cov-fail-under=85

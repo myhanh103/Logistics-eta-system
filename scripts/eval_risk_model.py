@@ -1,10 +1,20 @@
+"""Thử nghiệm: cảnh báo trễ bằng hồi quy phân vị (machine learning) so với ngưỡng cố định 5 phút.
+
+Hệ thống hiện tại báo `at_risk` khi (giờ đến dự kiến) cách deadline < 5 phút. Quy tắc này bỏ qua độ bất định:
+ETA 40 phút sai số lớn hơn nhiều so với ETA 5 phút. Ở đây huấn luyện hồi quy phân vị (HistGradientBoosting,
+loss=quantile) dự báo thời gian đến thực tế ở phân vị q (mặc định 0.85) từ đặc trưng có sẵn lúc nhận GPS
+(ETA, quãng còn lại, tốc độ, giờ, số điểm còn lại). Cảnh báo khi giờ đến ở phân vị q vượt deadline.
+
+Đánh giá chia theo CHUYẾN (GroupKFold) nên không rò rỉ. Dữ liệu: GPS mô phỏng của nhóm; thời gian đến thật lấy
+từ chính GPS (xem eval_delay_warning.py). Chạy: python scripts/eval_risk_model.py --offline
+"""
 import argparse, os, sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VN = timezone(timedelta(hours=7))
-OFFSETS = [-5, -3, -1, 1, 3, 5, 10, 15]
+OFFSETS = [-5, -3, -1, 1, 3, 5, 10, 15]       # deadline = giờ tới thật + k phút; k<0 nghĩa là thật sự trễ
 
 
 def vn_time(text):
@@ -16,11 +26,11 @@ def build_dataset(every, offline):
     if offline:
         os.environ["OSRM_BASE_URL"] = "http://127.0.0.1:9"
     os.environ.setdefault("OSRM_CACHE_TTL_S", "0")
-    sys.path[:0] = [str(ROOT / "backend"), str(ROOT)]
+    sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "backend" / "src"), str(ROOT)]
     import logging
     logging.disable(logging.CRITICAL)
     import pandas as pd
-    from logistics.features.tracking.realtime_eta_service import calculate_realtime_eta_and_risk
+    from app.services.realtime_eta_service import calculate_realtime_eta_and_risk
     base = ROOT / "gps_data"
     events = pd.read_csv(base / "simulated" / "stop_events.csv", encoding="utf-8-sig")
     orders = pd.read_csv(base / "processed" / "delivery_orders.csv", encoding="utf-8-sig")
@@ -72,15 +82,15 @@ def build_dataset(every, offline):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Thử nghiệm: cảnh báo trễ bằng hồi quy phân vị (machine learning) so với ngưỡng cố định 5 phút.")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--every", type=int, default=60)
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--q", type=float, default=0.85)
     ap.add_argument("--group", choices=["trip", "scenario"], default="trip",
                     help="đơn vị tách tập: trip (mặc định) hoặc scenario (khắt khe hơn: bỏ hẳn kịch bản khi kiểm tra)")
-    ap.add_argument("--out", default=str(ROOT / "docs" / "ket-qua" / "danh_gia_mo_hinh_rui_ro.md"))
+    ap.add_argument("--out", default=str(ROOT / "docs" / "report" / "danh_gia_mo_hinh_rui_ro.md"))
     args = ap.parse_args()
-    import numpy as np
+    import numpy as np, pandas as pd
     from sklearn.ensemble import HistGradientBoostingRegressor
     from sklearn.model_selection import GroupKFold
     df = build_dataset(args.every, args.offline)
@@ -95,7 +105,7 @@ def main():
     df["q50"], df["qhi"] = q50, qhi
     mae_eta = (df.eta - df.actual).abs().mean(); mae_q50 = (df.q50 - df.actual).abs().mean()
     cover = (df.actual <= df.qhi).mean()
-    lines = ["# Thử nghiệm cảnh báo trễ bằng hồi quy phân vị", "",
+    lines = [f"# Thử nghiệm cảnh báo trễ bằng hồi quy phân vị", "",
              f"Tách tập theo: {args.group}. Mẫu: {len(df)} lần nhận GPS từ {df.trip.nunique()} chuyến mô phỏng ({', '.join(sorted(df.scenario.unique()))}). Đường ETA: {'dự phòng (OSRM tắt)' if args.offline else 'như cấu hình'}.", "",
              "## A. Sai số ETA điểm (phút, đánh giá chéo theo chuyến)", "",
              "| Cách dự báo | MAE |", "|---|---|", f"| ETA hiện tại | {mae_eta:.2f} |", f"| Hồi quy phân vị q0.5 | {mae_q50:.2f} |", "",
@@ -105,7 +115,7 @@ def main():
              "| k (phút) | Thật sự trễ | Cố định: tỷ lệ báo | ML: tỷ lệ báo |", "|---|---|---|---|"]
     res = {}
     for k in OFFSETS:
-        slack_fixed = k + df.actual - df.eta
+        slack_fixed = k + df.actual - df.eta             # = deadline - (now + eta)
         slack_q = k + df.actual - df.qhi
         res[k] = ((slack_fixed < 5).mean(), (slack_q < 0).mean())
         lines.append(f"| {k:+d} | {'có' if k < 0 else 'không'} | {res[k][0]:.3f} | {res[k][1]:.3f} |")
@@ -113,6 +123,7 @@ def main():
     rec_f = np.mean([res[k][0] for k in late_k]); rec_m = np.mean([res[k][1] for k in late_k])
     fa_f = np.mean([res[k][0] for k in ok_k]); fa_m = np.mean([res[k][1] for k in ok_k])
     lines += ["", f"Gộp: phát hiện trễ (recall) cố định {rec_f:.3f} so với ML {rec_m:.3f}; báo nhầm (k≥0) cố định {fa_f:.3f} so với ML {fa_m:.3f}.", ""]
+    # so sánh công bằng: ngưỡng cố định thay đổi để báo nhầm tương đương ML
     from numpy import linspace
     best = None
     for b in linspace(-5, 30, 141):

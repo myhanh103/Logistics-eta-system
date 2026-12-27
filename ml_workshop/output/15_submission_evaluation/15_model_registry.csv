@@ -1,0 +1,4 @@
+﻿label_type,selected_model,fit_rows,routes,training_label_types,supported_routes,artifact,independent_test,status
+map_estimate,estimate_only,7657,13,map_estimate,R1;R2;R3;R4;R5;R6;R7;R8;R9;R10;R11;R12;R13,frozen_models/estimate_only.joblib,NOT_EVALUATED,FROZEN_CANDIDATE_NOT_DEPLOYED
+map_api_forecast,forecast_only,2016,3,map_api_forecast,R1;R2;R3,frozen_models/forecast_only.joblib,NOT_EVALUATED,FROZEN_CANDIDATE_NOT_DEPLOYED
+map_api_live,api_only,2901,3,map_api_forecast;map_api_live,R1;R2;R3,frozen_models/api_only.joblib,NOT_EVALUATED,FROZEN_CANDIDATE_NOT_DEPLOYED

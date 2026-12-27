@@ -1,0 +1,7 @@
+﻿protocol,label_type,old_train,fit,validation,validation_routes
+period,map_estimate,6123,4888,1235,13
+period,map_api_forecast,948,756,192,3
+period,map_api_live,708,516,192,3
+global,map_estimate,7657,7657,0,0
+global,map_api_forecast,513,408,105,3
+global,map_api_live,273,168,105,3

@@ -1,0 +1,22 @@
+{
+  "stage": "COLLECTION_PLAN_LOCKED",
+  "created_at_utc": "2026-12-27T10:27:31.938795+00:00",
+  "frozen_manifest_sha256": "d93893428f9bb726604ee6177aa505fd4f604cd1792c9c35bc4064230b09b555",
+  "plan_sha256": "52f64ce157a469328aa159c365f4dabdd7e42af41698fa664545c4851f4ceaeb",
+  "forecast_lead_days": [
+    6,
+    13
+  ],
+  "live_estimate_tolerance_minutes": 5,
+  "departure_days": 7,
+  "slots_local": [
+    "07:30",
+    "10:30",
+    "17:00",
+    "21:00"
+  ],
+  "planned_rows": 532,
+  "require_all_planned_rows_per_scored_task": true,
+  "estimate_historical_mode_unknown": true,
+  "evidence_review_required": true
+}

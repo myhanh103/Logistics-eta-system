@@ -1,0 +1,20 @@
+{
+  "restore": {
+    "ml_workshop/output/18_traffic_dashboard/backup/endpoints.py": "backend/app/api/v1/endpoints.py",
+    "ml_workshop/output/18_traffic_dashboard/backup/TrafficDashboard.jsx": "frontend/src/pages/TrafficDashboard.jsx"
+  },
+  "backup_hash": {
+    "ml_workshop/output/18_traffic_dashboard/backup/endpoints.py": "26edc4f71637a41d1ffc3de9c644c1914d32e201f061c4bce521f53146ae8c8e",
+    "ml_workshop/output/18_traffic_dashboard/backup/TrafficDashboard.jsx": "21a651bdd5657da16dcba2b26623d3a75a368486779a62505126565f111e5403"
+  },
+  "installed": {
+    "backend/app/api/v1/endpoints.py": "69a6c8441835f64fe3acc492468f5b4a86ea68734ed1e2055af5aa75c062b14a",
+    "frontend/src/pages/TrafficDashboard.jsx": "9cfc8d31c160c9fe229f2a6e50ea53c778d58e2e57f6cae416c739be4a960b27",
+    "frontend/src/pages/RouteTrafficHistory.jsx": "25d0e089f3850223c457c71f6f9bf51762e07491605fbdbd2d30ab7e9f3794cc",
+    "data/route_traffic_history_v18.json": "8990f30d251e70019b6f1efd1069fb57d62b551eb1a1ea23161e0221ad9cd08a"
+  },
+  "added": [
+    "frontend/src/pages/RouteTrafficHistory.jsx",
+    "data/route_traffic_history_v18.json"
+  ]
+}

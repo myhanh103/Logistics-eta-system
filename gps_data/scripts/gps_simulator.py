@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent          # thư mục data/
 PROCESSED = ROOT / "processed"
 SIM = ROOT / "simulated"
 SCEN_DIR = SIM / "gps_scenarios"
@@ -27,7 +27,7 @@ SCENARIOS = {
     "S05_route_deviation": "Lệch tuyến: xe đi lệch 250-700 m rồi quay lại",
     "S06_bad_gps": "GPS sai: nhảy vị trí, trôi, tọa độ null/0, đảo lat-lon, tốc độ đột biến, trùng dòng, sai thứ tự",
 }
-SCENARIO_TRIPS = 5
+SCENARIO_TRIPS = 5          # số chuyến áp dụng mỗi kịch bản (S01 cũng lấy 5 chuyến từ dataset chính)
 
 LAT0, LON0 = 10.78, 106.70
 M_LAT = 110574.0
@@ -43,6 +43,7 @@ def to_ll(x, y):
 
 
 class Polyline:
+
     def __init__(self, pts_ll):
         xy = [to_xy(la, lo) for la, lo in pts_ll]
         keep = [xy[0]]
@@ -96,7 +97,7 @@ def get_geometry(a, b, use_osrm, stats):
                 "key": key, "distance_m": rt["distance"], "duration_s": rt["duration"],
                 "coordinates": rt["geometry"]["coordinates"]}), encoding="utf-8")
             stats["osrm"] += 1
-            time.sleep(1.0)
+            time.sleep(1.0)  # tránh vượt hạn mức của máy chủ OSRM công cộng
             return [(la, lo) for lo, la in rt["geometry"]["coordinates"]], "osrm"
         except Exception as ex:
             stats["osrm_errors"] += 1
@@ -105,6 +106,7 @@ def get_geometry(a, b, use_osrm, stats):
     stats["synthetic"] += 1
     return synthetic_geometry(a, b, key), "synthetic"
 
+#Mô phỏng một chuyến
 def make_hour_speed(obs: pd.DataFrame):
     real = obs[(obs["is_simulated"] == 0) & (obs["observation_level"] == "route")]
     med = real.groupby("hour")["speed_kmh"].median()
@@ -120,7 +122,7 @@ def plan_kinematic(name, leg_lengths, n_stops, rng):
     elif name == "S03_traffic_jam":
         leg = int(rng.choice(len(p), p=p))
         L = leg_lengths[leg]
-        jlen = min(float(rng.uniform(300, 600)), 0.8 * L)
+        jlen = min(float(rng.uniform(300, 600)), 0.8 * L)          # đoạn kẹt dài 300-600 m
         f0 = float(rng.uniform(0.05, max(0.06, 1 - jlen / L - 0.05)))
         sp["jam"] = {"leg": leg, "f0": f0, "f1": min(1.0, f0 + jlen / L), "factor": float(rng.uniform(0.2, 0.4))}
     elif name == "S05_route_deviation":
@@ -144,7 +146,7 @@ def simulate_trip(trip_id, orders, legs, geo_src, hour_speed, interval, rng, sce
     sec, leg, d, v = 0, 0, 0.0, 0.0
     phase, dwell, extra, light = "drive", 0, 0, 0
     hdg = 0.0
-    track = {}
+    track = {}   #theo dõi các dòng bất thường để ghi vào log
 
     def mark(kind, cur):
         track.setdefault(kind, [cur, cur])[1] = cur
@@ -155,13 +157,14 @@ def simulate_trip(trip_id, orders, legs, geo_src, hour_speed, interval, rng, sce
         in_jam = bool(jam and jam["leg"] == leg and jam["f0"] * L.length <= d <= jam["f1"] * L.length)
         in_dev = bool(dev and dev["leg"] == leg and dev["f0"] * L.length <= d <= dev["f1"] * L.length)
 
+        #ghi dữ liệu GPS mỗi interval giây
         if sec % interval == 0:
             (px, py), (ux, uy) = L.at(d)
             off = 0.0
             if in_dev:
                 fr = (d - dev["f0"] * L.length) / ((dev["f1"] - dev["f0"]) * L.length)
                 off = dev["peak"] * math.sin(math.pi * min(max(fr, 0), 1)) * dev["side"]
-            tx, ty = px + uy * off, py - ux * off
+            tx, ty = px + uy * off, py - ux * off                  # vị trí thật của xe
             if phase == "drive" and v > 0.5:
                 hdg = (math.degrees(math.atan2(ux, uy)) + 360) % 360
             ox, oy = tx + rng.normal(0, 4.0), ty + rng.normal(0, 4.0)   
@@ -186,12 +189,13 @@ def simulate_trip(trip_id, orders, legs, geo_src, hour_speed, interval, rng, sce
         if in_jam:
             mark("traffic_jam", cur)
 
+        #cập nhật vận tốc, vị trí, trạng thái
         if phase == "drive":
             h = ((sec0 + sec) // 3600) % 24
             factor = jam["factor"] if in_jam else 1.0
             v += 0.15 * (hour_speed(h) * factor - v) + rng.normal(0, 0.5)
             v = max(v, 0.0)
-            if not in_jam and rng.random() < 1 / 300:
+            if not in_jam and rng.random() < 1 / 300:  #đèn đỏ
                 phase, light, v = "light", int(rng.integers(15, 45)), 0.0
             d += v / 3.6
             if d >= L.length:
@@ -228,6 +232,7 @@ def simulate_trip(trip_id, orders, legs, geo_src, hour_speed, interval, rng, sce
                          duration_s=int((e - s).total_seconds()),
                          detail=json.dumps(kinds[k][1], ensure_ascii=False)))
     return rows, events, logs
+
 
 
 def apply_gps_loss(df, trip_id, rng, logs, scen):
@@ -273,7 +278,7 @@ def apply_bad_gps(df, trip_id, rng, logs, scen):
         x, y = to_xy(df.loc[i, "lat"], df.loc[i, "lon"])
         df.loc[i, ["lat", "lon"]] = [round(v, 6) for v in to_ll(x + r * math.cos(a), y + r * math.sin(a))]
         tag([i], "outlier_jump")
-    idx = take(0.007)
+    idx = take(0.007)                       #tốc độ đột biến
     for i in idx:
         df.loc[i, "speed_kmh"] = round(float(rng.uniform(90, 220)), 1)
     tag(idx, "speed_spike")
@@ -318,6 +323,7 @@ def apply_bad_gps(df, trip_id, rng, logs, scen):
     return df
 
 
+#dựng dataset GPS và các kịch bản
 def build(interval=5, use_osrm=False, verbose=True):
     if not 5 <= interval <= 10:
         raise SystemExit("[LỖI] --interval phải nằm trong khoảng 5-10 giây")
@@ -342,7 +348,7 @@ def build(interval=5, use_osrm=False, verbose=True):
     def vehicle(i):
         return f"VH{i % 5 + 1:02d}"
 
-    all_events, main_by_trip = [], {}
+    main_rows, all_events, main_by_trip = [], [], {}
     for i, tid in enumerate(trips):
         g, legs, src = geo[tid]
         rng = np.random.default_rng([SEED, i])
@@ -392,6 +398,7 @@ COLS = ["gps_id", "scenario_id", "delivery_trip_id", "vehicle_id", "timestamp", 
 
 def finalize(df):
     df = df.copy()
+    #gps_id = kịch bản + mã chuyến + số thứ tự trong chuyến 
     df["gps_id"] = df["scenario_id"] + "_" + df["delivery_trip_id"] + "_" + \
         (df.groupby(["scenario_id", "delivery_trip_id"]).cumcount() + 1).astype(str).str.zfill(5)
     df["is_simulated"], df["data_source"] = 1, "simulated"
@@ -426,7 +433,9 @@ def write_outputs(out):
     ev.to_csv(SIM / "stop_events.csv", index=False, encoding="utf-8-sig")
 
 
+#phát gps theo thời gian thực hoặc nhanh hơn
 def make_sink(spec):
+    """stdout | file:đường_dẫn.jsonl | file:đường_dẫn.csv | http:URL"""
     if spec == "stdout":
         return lambda recs: [print(json.dumps(r, ensure_ascii=False), flush=True) for r in recs], lambda: None
     kind, _, target = spec.partition(":")
@@ -464,11 +473,11 @@ def play(a):
         cfg = json.loads(Path(a.config).read_text(encoding="utf-8"))
     g = lambda k, default: cfg.get(k, default) if getattr(a, k, None) is None else getattr(a, k)
     path = Path(g("input", str(SIM / "gps_simulated.csv")))
-    speed = float(g("speed", 1.0))
-    interval = g("interval", None)
+    speed = float(g("speed", 1.0))            # 1 = thời gian thực, 10 = nhanh gấp 10 lần, 0 = không chờ
+    interval = g("interval", None)             # None = giữ nguyên tần suất của file
     trip, sink_spec = g("trip", None), g("sink", "stdout")
     limit, loops = g("limit", None), int(g("loop", 1))
-    max_gap = float(g("max_gap_s", 30))
+    max_gap = float(g("max_gap_s", 30))        # bỏ qua khoảng nghỉ dài giữa các chuyến (giây dữ liệu)
 
     df = pd.read_csv(path)
     df["timestamp"] = pd.to_datetime(df["timestamp"])
@@ -505,10 +514,11 @@ def play(a):
         print(f"[OK] đã phát {sent} bản ghi (speed={speed}, sink={sink_spec})", file=sys.stderr)
 
 
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(description="Mô phỏng GPS của xe giao hàng theo các kịch bản kiểm thử")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build", help="tạo dataset GPS và các kịch bản")
     b.add_argument("--interval", type=int, default=5, help="tần suất ghi (giây), 5-10")

@@ -1,0 +1,22 @@
+﻿check,status,note
+unique_trip_ids_all_inputs,PASS,
+same_ids_all_inputs,PASS,
+expected_label_types,PASS,
+identity_metadata_consistent,PASS,
+eta_osrm_numbers_positive_finite,PASS,
+target_eta_matches_clean_label,PASS,
+target_factor_matches_clean_label,PASS,
+all_departure_times_parse,PASS,
+unique_route_bucket_label,PASS,
+review_metadata_consistent,PASS,
+proxy_label_not_vehicle_measurement,WARN,"actual_travel_time equals est_time_min in 10558/10558 rows; provenance still proxy, not vehicle ground truth"
+forecast_issue_time_unverified,WARN,departure_time_full is not proven to be forecast issue time
+manual_travel_mode_unknown,WARN,7657 manual rows; mode must be verified from source
+pairs_unique_and_in_inputs,PASS,
+paired_buckets_not_split_between_train_test,PASS,
+source_pairs_not_ground_truth,WARN,same bucket/endpoints/mode cannot establish same route geometry or forecast issuance time
+manual_no_concurrent_api_pairs,WARN,Manual and API periods do not overlap; no empirical source correction
+paired_reported_distance_gap_gt20,WARN,"64 eligible pairs; review route geometry, not delete"
+reported_arrival_clock_not_verified,WARN,Clock-only arrival is not evidence of actual measured arrival; never derive new target from it
+source_profile_preserves_all_rows,PASS,
+no_rows_removed_or_relabelled,PASS,

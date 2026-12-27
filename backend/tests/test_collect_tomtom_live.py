@@ -1,3 +1,8 @@
+"""
+collect_tomtom.py --live: lấy thời gian đi ngay lúc này, bỏ qua tuyến vừa lấy,
+xuất data/tomtom_live.csv với label_type map_api_live. TomTom được thay bằng máy chủ giả.
+"""
+
 import importlib.util
 import json
 import sys
@@ -68,11 +73,11 @@ def run(base_url, *extra):
 def test_live_collects_all_routes_with_departat_now(fake):
     base_url, tmp = fake
     assert run(base_url) == 0
-    assert len(FakeTomTom.calls) == 3
+    assert len(FakeTomTom.calls) == 13
     assert all(c["departAt"] == ["now"] and c["traffic"] == ["true"] for c in FakeTomTom.calls)
 
     out = pd.read_csv(tmp / "tomtom_live.csv")
-    assert sorted(out["route_id"]) == ["R1", "R2", "R3"]
+    assert sorted(out["route_id"]) == sorted(f"R{i}" for i in range(1, 14))
     assert set(out["label_type"]) == {"map_api_live"}
     assert set(out["data_source"]) == {"tomtom_live"}
     assert out["trip_id"].str.startswith("TL_").all()
@@ -82,19 +87,20 @@ def test_live_collects_all_routes_with_departat_now(fake):
 
 def test_live_skips_routes_fetched_recently(fake):
     base_url, tmp = fake
-    run(base_url)
     assert run(base_url) == 0
-    assert len(FakeTomTom.calls) == 3
-    assert run(base_url, "--min-gap", "0") == 0
-    assert len(FakeTomTom.calls) == 6
-    assert len(pd.read_csv(tmp / "raw" / "live_raw.csv")) == 6
+    assert len(FakeTomTom.calls) == 13
+    assert run(base_url) == 0                    # chạy lại ngay: cả 13 tuyến vừa có dữ liệu
+    assert len(FakeTomTom.calls) == 13
+    assert run(base_url, "--min-gap", "0") == 0  # tắt khoảng cách: lấy tiếp
+    assert len(FakeTomTom.calls) == 26
+    assert len(pd.read_csv(tmp / "raw" / "live_raw.csv")) == 26
 
 
 def test_live_key_error_exits_1_without_output(fake):
     base_url, tmp = fake
     FakeTomTom.status = 403
     assert run(base_url) == 1
-    assert len(FakeTomTom.calls) == 1
+    assert len(FakeTomTom.calls) == 1             # dừng ngay ở tuyến đầu
     assert not (tmp / "tomtom_live.csv").exists()
 
 

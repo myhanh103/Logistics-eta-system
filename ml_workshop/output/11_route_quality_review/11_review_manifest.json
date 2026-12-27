@@ -1,0 +1,18 @@
+{
+  "input_hashes": {
+    "03_trips_cleaned.csv": "f4f0b73a8a75f3b243cc16bab0e5b377f080067683ada7e366bf3d9542eeccea",
+    "04_qc_review.csv": "5e5df1a26551d7463111e8533c2d79dfe698dc714ef631c7e48fee07e83c289f",
+    "06_model_features.csv": "3f3f951ec5c5141a2b67efb6e40e68acc1e0ae76d8acce624625f855644db51e",
+    "10_label_source_audit/10_forecast_live_pairs.csv": "9059b4a9daf9453cd14f08955761ea9faaa1a1ef59116bd4bffff5670371ccd6"
+  },
+  "raw_hashes": {
+    "data/raw/tomtom/tomtom_raw.csv": "b271fb124f3530292624d2c2827ffa9559c61ccfcba7b242680c314e3e85c99a",
+    "data/raw/tomtom/tomtom_live_raw.csv": "2869ef27988f0fb5093942d7a9b909aca4eaf7b731cc92d296d1e98e3579bfee"
+  },
+  "input_unchanged": true,
+  "review_only": true,
+  "geometry_verified": false,
+  "gap_threshold_pct": 20,
+  "snap_threshold_m": 100,
+  "straight_line_tolerance_km": 0.01
+}

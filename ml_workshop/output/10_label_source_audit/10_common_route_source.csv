@@ -1,0 +1,10 @@
+﻿route_id,label_type,samples,median_eta_min,median_factor
+R1,map_api_forecast,672,10.0,1.5408320493066254
+R1,map_api_live,295,10.4,1.6024653312788906
+R1,map_estimate,589,16.0,2.4653312788906008
+R2,map_api_forecast,672,12.6,2.50996015936255
+R2,map_api_live,295,14.8,2.9482071713147415
+R2,map_estimate,589,16.0,3.1872509960159365
+R3,map_api_forecast,672,7.8,1.2130637636080872
+R3,map_api_live,295,8.0,1.244167962674961
+R3,map_estimate,589,20.0,3.1104199066874028

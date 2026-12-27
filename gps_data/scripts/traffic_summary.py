@@ -86,6 +86,7 @@ def review(obs, segs, trips, summary) -> dict:
     m["speed_iqr_outliers"] = int(out.sum())
     m["speed_sim_min"], m["speed_sim_max"] = float(sim["speed_kmh"].min()), float(sim["speed_kmh"].max())
 
+    #tình trạng tắc nghẽn theo tuyến
     st = real.groupby(["route_id", "status"])["speed_kmh"].agg(["count", "median"]).round(1).reset_index()
     m["status_table"] = st.to_dict("records")
     weak = []
@@ -100,10 +101,12 @@ def review(obs, segs, trips, summary) -> dict:
     m["status_weak"] = weak
     m["status_labels_by_route"] = {r: sorted(g["status"].unique()) for r, g in real.groupby("route_id")}
 
+    #đoạn đường có khớp tốc độ tuyến không
     mer = sim.merge(real[["route_id", "obs_time", "speed_kmh"]], on=["route_id", "obs_time"], suffixes=("", "_route"))
     corr = mer.groupby("segment_id").apply(lambda g: g["speed_kmh"].corr(g["speed_kmh_route"]))
     m["seg_route_corr_min"], m["seg_route_corr_max"] = round(float(corr.min()), 3), round(float(corr.max()), 3)
 
+    #tọa độ tuyến có khớp với tọa độ đoạn đường không
     med_km = trips.groupby("route_id")["distance_km"].median()
     st_km = segs.groupby("route_id")["straight_km"].sum()
     m["geometry_check"] = [dict(route_id=r, route_km=float(med_km[r]), straight_km=round(float(st_km[r]), 2),
