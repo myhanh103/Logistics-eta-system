@@ -212,20 +212,11 @@ export default function LiveTrackingPage({ openTripId, onReroute }) {
       await resetTrip(tripId);
       const { points } = await getTripReplay(tripId);
       if (!points.length) throw new Error("Chuyến chưa có đường dự kiến để phát lại.");
-      const speedKmh = Math.min(
-        200,
-        Math.max(Number(speed) || 25, 5)
-      );
+      const speedKmh = Math.min(200, Math.max(Number(speed) || 25, 5));
 
-      const intervalsMs = points.map((p) =>
-        Math.max(
-          Math.ceil((p.distance_m / (speedKmh / 3.6)) * 1000),
-          1000
-        )
-      );
+      const intervalsMs = points.map((p) => Math.max(Math.ceil((p.distance_m / (speedKmh / 3.6)) * 1000), 1000));
 
-      let simTime =
-        Date.now() - intervalsMs.reduce((total, ms) => total + ms, 0);
+      let simTime = Date.now() - intervalsMs.reduce((total, ms) => total + ms, 0);
       setReplay({ done: 0, total: points.length });
       for (let i = 0; i < points.length && !stopReplay.current; i += 1) {
         const p = points[i];

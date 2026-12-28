@@ -162,12 +162,17 @@ function LegacyModelEvaluationPage() {
       <div className="rounded-xl border p-4 space-y-2">
         <h2 className="font-semibold">Demo mô hình ETA cải tiến · 13 tuyến cố định</h2>
         <p className="text-sm text-muted-foreground">
-          Random Forest chuyên biệt theo tác vụ. Kết quả validation, chưa có test độc lập sau đóng băng.
-          Các chỉ số bên dưới thuộc model web cũ; không phải kết quả của model demo mới.
+          Random Forest chuyên biệt theo tác vụ. Kết quả validation, chưa có test độc lập sau đóng băng. Các chỉ số bên
+          dưới thuộc model web cũ; không phải kết quả của model demo mới.
         </p>
-        <a className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-           href={(import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/v1").replace(/\/$/, "") + "/eta-demo"}
-           target="_blank" rel="noopener noreferrer">Mở demo ETA cải tiến</a>
+        <a
+          className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          href={(import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/v1").replace(/\/$/, "") + "/eta-demo"}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Mở demo ETA cải tiến
+        </a>
       </div>
       {/* STEP17_ETA_DEMO_END */}
 
@@ -378,12 +383,27 @@ function LegacyModelEvaluationPage() {
 }
 
 export default function ModelEvaluationPage() {
-  const [view,setView]=useResearchViewState("research");
-  return <div className="space-y-5">
-    <div className="flex flex-wrap gap-2 rounded-lg border bg-card p-3">
-      <Button variant={view==="research"?"default":"outline"} onClick={()=>setView("research")}>Nghiên cứu ETA · 13 tuyến</Button>
-      <Button variant={view==="legacy"?"default":"outline"} onClick={()=>setView("legacy")}>Model vận hành cũ</Button>
+  const [view, setView] = useResearchViewState("research");
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-2 rounded-lg border bg-card p-3">
+        <Button variant={view === "research" ? "default" : "outline"} onClick={() => setView("research")}>
+          Nghiên cứu ETA · 13 tuyến
+        </Button>
+        <Button variant={view === "legacy" ? "default" : "outline"} onClick={() => setView("legacy")}>
+          Model vận hành cũ
+        </Button>
+      </div>
+      {view === "research" ? (
+        <ResearchEvaluation />
+      ) : (
+        <div className="space-y-3">
+          <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
+            Đánh giá model vận hành web (không phải mô hình ứng viên nghiên cứu).
+          </div>
+          <LegacyModelEvaluationPage />
+        </div>
+      )}
     </div>
-    {view==="research"?<ResearchEvaluation/>:<div className="space-y-3"><div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm">Đánh giá model vận hành web (không phải mô hình ứng viên nghiên cứu).</div><LegacyModelEvaluationPage/></div>}
-  </div>
+  );
 }
