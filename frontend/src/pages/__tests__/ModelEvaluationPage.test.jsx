@@ -5,9 +5,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ModelEvaluationPage from "../ModelEvaluationPage";
 import { getModelMetrics } from "../../services/modelApi";
+import { apiRequest } from "../../services/api";
 
 vi.mock("../../services/modelApi", () => ({
   getModelMetrics: vi.fn(),
+}));
+
+vi.mock("../../services/api", async (importOriginal) => ({
+  ...(await importOriginal()),
+  apiRequest: vi.fn().mockRejectedValue(new Error("Research API unavailable")),
 }));
 
 const SAMPLE_METRICS = {
@@ -39,6 +45,16 @@ function renderWithQueryClient(ui) {
 }
 
 describe("ModelEvaluationPage", () => {
+  it("opens the research view by default", async () => {
+    renderWithQueryClient(<ModelEvaluationPage />);
+
+    await waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith("/model/research-metrics");
+    });
+
+    expect(getModelMetrics).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -46,6 +62,7 @@ describe("ModelEvaluationPage", () => {
   it("hiện skeleton khi đang tải, rồi hiện số liệu MAE sau khi có dữ liệu", async () => {
     getModelMetrics.mockResolvedValueOnce(SAMPLE_METRICS);
     renderWithQueryClient(<ModelEvaluationPage />);
+    await userEvent.setup().click(screen.getByRole("button", { name: /Model v.n h.nh c./i }));
 
     await waitFor(() => {
       expect(screen.getAllByText(/7,5 phút|7.5 phút/).length).toBeGreaterThan(0);
@@ -58,6 +75,7 @@ describe("ModelEvaluationPage", () => {
   it("hiện ErrorAlert khi API lỗi", async () => {
     getModelMetrics.mockRejectedValueOnce(new Error("Backend không phản hồi"));
     renderWithQueryClient(<ModelEvaluationPage />);
+    await userEvent.setup().click(screen.getByRole("button", { name: /Model v.n h.nh c./i }));
 
     await waitFor(() => {
       expect(screen.getByText("Backend không phản hồi")).toBeInTheDocument();
@@ -67,6 +85,7 @@ describe("ModelEvaluationPage", () => {
   it("bấm nút 'Tải lại' gọi lại API đánh giá model", async () => {
     getModelMetrics.mockResolvedValue(SAMPLE_METRICS);
     renderWithQueryClient(<ModelEvaluationPage />);
+    await userEvent.setup().click(screen.getByRole("button", { name: /Model v.n h.nh c./i }));
 
     await waitFor(() => expect(getModelMetrics).toHaveBeenCalledTimes(1));
 

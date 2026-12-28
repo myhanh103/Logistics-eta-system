@@ -342,12 +342,22 @@ function SegmentTrafficDashboard({ trafficFilter }) {
 }
 
 export default function TrafficDashboard({ trafficFilter }) {
-  const [view,setView]=useState("route");
-  return <div className="space-y-5">
-    <div className="flex flex-wrap gap-2 rounded-lg border bg-card p-3">
-      <Button variant={view==="route"?"default":"outline"} onClick={()=>setView("route")}>Lịch sử cấp tuyến (R1–R13)</Button>
-      <Button variant={view==="segment"?"default":"outline"} onClick={()=>setView("segment")}>Cấp đoạn đường (R1–R3)</Button>
+  const [view, setView] = useState("route");
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-2 rounded-lg border bg-card p-3">
+        <Button variant={view === "route" ? "default" : "outline"} onClick={() => setView("route")}>
+          Lịch sử cấp tuyến (R1–R13)
+        </Button>
+        <Button variant={view === "segment" ? "default" : "outline"} onClick={() => setView("segment")}>
+          Cấp đoạn đường (R1–R3)
+        </Button>
+      </div>
+      {view === "route" ? (
+        <RouteTrafficHistory trafficFilter={trafficFilter} />
+      ) : (
+        <SegmentTrafficDashboard trafficFilter={trafficFilter} />
+      )}
     </div>
-    {view==="route"?<RouteTrafficHistory trafficFilter={trafficFilter}/>:<SegmentTrafficDashboard trafficFilter={trafficFilter}/>}
-  </div>
+  );
 }
